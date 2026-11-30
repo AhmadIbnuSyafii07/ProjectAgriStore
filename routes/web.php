@@ -9,7 +9,7 @@ use App\Http\Controllers\Admin\KonfigurasiController;
 use App\Http\Controllers\Admin\LaporanController;
 use App\Http\Controllers\Buyer\PembeliController;
 
-// Halaman utama langsung mengarah ke beranda pembeli (atau sesuaikan kebutuhanmu)
+// Halaman utama pembeli
 Route::get('/', [PembeliController::class, 'beranda'])->name('buyer.beranda');
 
 // ---- Grup Route Pembeli (Buyer) ----
@@ -30,18 +30,25 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::patch('/toko/{toko}/tolak', [TokoController::class, 'tolak'])->name('toko.tolak');
     Route::delete('/toko/{toko}', [TokoController::class, 'destroy'])->name('toko.destroy');
 
+    // ---- Kelola Produk ----
     Route::get('/produk', [ProdukController::class, 'index'])->name('produk');
-    Route::get('/pengguna', [PenggunaController::class, 'index'])->name('pengguna');
 
+    // ---- Kelola Pengguna ----
+    Route::get('/pengguna', [PenggunaController::class, 'index'])->name('pengguna');
+    Route::post('/pengguna', [PenggunaController::class, 'store'])->name('pengguna.store');
+    Route::put('/pengguna/{pengguna}', [PenggunaController::class, 'update'])->name('pengguna.update');
+    Route::patch('/pengguna/{pengguna}/status', [PenggunaController::class, 'status'])->name('pengguna.status');
+    Route::delete('/pengguna/{pengguna}', [PenggunaController::class, 'destroy'])->name('pengguna.destroy');
+
+    // ---- Konfigurasi & Laporan ----
     Route::get('/konfigurasi', [KonfigurasiController::class, 'index'])->name('konfigurasi');
     Route::put('/konfigurasi', [KonfigurasiController::class, 'update'])->name('konfigurasi.update');
-
     Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan');
 
-    // Placeholder menu lain (catatan: 'laporan' dihapus dari sini karena sudah ada di atas)
+    // ---- Placeholder Menu Lain ----
     foreach (['transaksi'] as $page) {
         Route::get("/$page", fn () => redirect()->route('admin.dashboard'))->name($page);
     }
 });
 
-require __DIR__.'/seller.php';
+require __DIR__ . '/seller.php';
