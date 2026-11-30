@@ -3,54 +3,240 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Toko;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class DashboardController extends Controller
 {
+    /** Nama tabel & kolom sesuai database `agristore`. Ubah di sini kalau berbeda. */
+    private const TABEL_PRODUK = 'products';    // kolom: is_active, created_at
+    private const TABEL_ORDER  = 'orders';      // kolom: order_number, buyer_id, vendor_id, grand_total, order_status, created_at
+    private const KOLOM_NILAI  = 'grand_total'; // nilai rupiah di tabel orders
+
+    /** order_status => [label, kelas warna di CSS] */
+    private const STATUS_ORDER = [
+        'pending_payment' => ['Menunggu', 'pending'],
+        'processing'      => ['Diproses', 'processing'],
+        'shipped'         => ['Dikirim', 'shipped'],
+        'completed'       => ['Selesai', 'completed'],
+        'cancelled'       => ['Dibatalkan', 'cancelled'],
+    ];
+
     public function index()
     {
-        // Data dummy dulu. Nanti ganti dengan query ke database.
+        // ---------- TOKO ----------
+        $totalToko    = Toko::count();
+        $tokoMenunggu = Toko::where('status', 'menunggu')->count();
+
+        // ---------- PRODUK (gabungan semua toko) ----------
+        $totalProduk = $this->hitung(self::TABEL_PRODUK);
+        $produkAktif = $this->hitung(self::TABEL_PRODUK, fn ($q) => $q->where('is_active', 1));
+
+        // ---------- PENGGUNA (pembeli & vendor, admin tidak dihitung) ----------
+        $pembeli       = $this->hitung('users', fn ($q) => $q->where('role', 'buyer'));
+        $vendor        = $this->hitung('users', fn ($q) => $q->where('role', 'vendor'));
+        $totalPengguna = $pembeli + $vendor;
+
+        // ---------- TRANSAKSI ----------
+        $bukanBatal = fn ($q) => $q->where('order_status', '!=', 'cancelled');
+        $volume     = $this->jumlah(self::TABEL_ORDER, self::KOLOM_NILAI, $bukanBatal);
+        $jumlahTrx  = $this->hitung(self::TABEL_ORDER, $bukanBatal);
+
         $stats = [
-            ['title' => 'Toko',      'value' => '15',        'label' => 'Total Toko Terdaftar', 'note' => '3 Menunggu',       'icon' => 'store', 'color' => 'cyan',   'spark' => [10, 14, 12, 20, 16, 26, 22, 30]],
-            ['title' => 'Produk',    'value' => '1.250',     'label' => 'Total Produk',         'note' => 'Katalog Aktif',    'icon' => 'box',   'color' => 'green',  'spark' => [8, 12, 18, 14, 22, 20, 28, 32]],
-            ['title' => 'Pengguna',  'value' => '500',       'label' => 'Total Pengguna',       'note' => 'Pembeli & Vendor', 'icon' => 'users', 'color' => 'blue',   'spark' => [12, 10, 18, 16, 24, 22, 26, 34]],
-            ['title' => 'Transaksi', 'value' => 'Rp 150M',   'label' => 'Total Transaksi',      'note' => 'Volume Global',    'icon' => 'card',  'color' => 'orange', 'spark' => [6, 14, 10, 22, 18, 24, 30, 36]],
+            ['title' => 'Toko',      'value' => number_format($totalToko, 0, ',', '.'),     'label' => 'Total Toko Terdaftar', 'note' => "{$tokoMenunggu} Menunggu",                         'icon' => 'store', 'color' => 'cyan',   'spark' => $this->tren('toko')],
+            ['title' => 'Produk',    'value' => number_format($totalProduk, 0, ',', '.'),   'label' => 'Total Produk',         'note' => number_format($produkAktif, 0, ',', '.') . ' Aktif',   'icon' => 'box',   'color' => 'green',  'spark' => $this->tren(self::TABEL_PRODUK)],
+            ['title' => 'Pengguna',  'value' => number_format($totalPengguna, 0, ',', '.'), 'label' => 'Total Pengguna',       'note' => "{$pembeli} Pembeli · {$vendor} Vendor",               'icon' => 'users', 'color' => 'blue',   'spark' => $this->tren('users', null, fn ($q) => $q->whereIn('role', ['buyer', 'vendor']))],
+            ['title' => 'Transaksi', 'value' => $this->rupiah($volume),                     'label' => 'Volume Transaksi',     'note' => number_format($jumlahTrx, 0, ',', '.') . ' Transaksi', 'icon' => 'card',  'color' => 'orange', 'spark' => $this->tren(self::TABEL_ORDER, self::KOLOM_NILAI, $bukanBatal)],
         ];
         foreach ($stats as &$s) {
-            $s['path'] = $this->smoothPath($s['spark'], 100, 40, 36);
+            $s['path'] = $this->smoothPath($s['spark'], 100, 40, max(max($s['spark']), 1));
         }
         unset($s);
 
-        $pendingStores = [
-            ['nama' => 'Toko Sawit Makmur',      'email' => 'admin@sawitmakmur.com', 'tanggal' => '25 Okt 2026'],
-            ['nama' => 'CV Tani Subur',          'email' => 'contact@tanisubur.id',  'tanggal' => '26 Okt 2026'],
-            ['nama' => 'Distributor Pupuk Riau', 'email' => 'sales@pupukriau.com',   'tanggal' => '27 Okt 2026'],
-        ];
+        // ---------- TOKO MENUNGGU PERSETUJUAN ----------
+        $pendingStores = Toko::where('status', 'menunggu')
+            ->latest()
+            ->take(5)
+            ->get()
+            ->map(fn ($t) => [
+                'id'      => $t->id,
+                'nama'    => $t->nama_toko,
+                'email'   => $t->email ?: '-',
+                'tanggal' => $t->created_at->locale('id')->translatedFormat('d M Y'),
+            ]);
 
-        // Nilai grafik (Jan - Okt), skala 0-100
-        $monthly = ['Jan' => 22, 'Feb' => 40, 'Mar' => 30, 'Apr' => 54, 'Mei' => 48, 'Jun' => 64, 'Jul' => 58, 'Agt' => 74, 'Sep' => 68, 'Okt' => 92];
-        $chart = $this->smoothPath(array_values($monthly), 400, 200, 100);
+        // ---------- GRAFIK PER BULAN (tahun ini) ----------
+        $bulan    = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
+        $perBulan = $this->perBulanTahunIni();
+        $adaData  = array_sum($perBulan) > 0;
+        $chart    = $this->smoothPath($perBulan, 400, 200, max(max($perBulan), 1));
 
-        $transactions = [
-            ['invoice' => 'INV-20261027-01', 'pembeli' => 'Pak Roni',   'vendor' => 'Toko Sawit...',  'total' => 'Rp 1.450.000', 'status' => 'Paid'],
-            ['invoice' => 'INV-20261027-02', 'pembeli' => 'Bpk. Ahmad', 'vendor' => 'CV Tani...',     'total' => 'Rp 350.000',   'status' => 'Shipped'],
-            ['invoice' => 'INV-20261027-03', 'pembeli' => 'Kebun Jaya', 'vendor' => 'Distributor...', 'total' => 'Rp 8.200.000', 'status' => 'Processing'],
-            ['invoice' => 'INV-20261026-08', 'pembeli' => 'H. Budi',    'vendor' => 'Toko Sawit...',  'total' => 'Rp 720.000',   'status' => 'Completed'],
-            ['invoice' => 'INV-20261026-07', 'pembeli' => 'Petani A',   'vendor' => 'CV Tani...',     'total' => 'Rp 180.000',   'status' => 'Pending'],
-        ];
+        // ---------- TRANSAKSI TERBARU ----------
+        $transaksi = $this->transaksiTerbaru();
 
-        return view('admin.dashboard', compact('stats', 'pendingStores', 'monthly', 'chart', 'transactions'));
+        return view('admin.dashboard', compact(
+            'stats', 'pendingStores', 'tokoMenunggu', 'bulan', 'adaData', 'chart', 'transaksi'
+        ));
     }
 
-    /**
-     * Ubah deretan angka jadi path SVG yang melengkung (untuk grafik area & sparkline).
-     * $max = nilai tertinggi pada skala data, supaya tinggi grafik konsisten.
-     */
+    /* =========================================================
+       Pembantu (semua aman: kalau tabel/kolom tidak ada => 0 / kosong)
+       ========================================================= */
+
+    private function hitung(string $tabel, ?callable $filter = null): int
+    {
+        try {
+            if (! Schema::hasTable($tabel)) {
+                return 0;
+            }
+
+            return (int) DB::table($tabel)->when($filter, $filter)->count();
+        } catch (\Throwable $e) {
+            return 0;
+        }
+    }
+
+    private function jumlah(string $tabel, string $kolom, ?callable $filter = null): float
+    {
+        try {
+            if (! Schema::hasTable($tabel) || ! Schema::hasColumn($tabel, $kolom)) {
+                return 0;
+            }
+
+            return (float) DB::table($tabel)->when($filter, $filter)->sum($kolom);
+        } catch (\Throwable $e) {
+            return 0;
+        }
+    }
+
+    /** 8 bulan terakhir: jumlah baris baru (atau total kolom $jumlah) per bulan, untuk garis mini di kartu. */
+    private function tren(string $tabel, ?string $jumlah = null, ?callable $filter = null): array
+    {
+        $hasil = array_fill(0, 8, 0);
+        $awal  = now()->startOfMonth()->subMonths(7);
+
+        try {
+            if (! Schema::hasTable($tabel) || ! Schema::hasColumn($tabel, 'created_at')) {
+                return $hasil;
+            }
+            if ($jumlah && ! Schema::hasColumn($tabel, $jumlah)) {
+                return $hasil;
+            }
+
+            $agg   = $jumlah ? "SUM(`{$jumlah}`)" : 'COUNT(*)';
+            $baris = DB::table($tabel)
+                ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as b, {$agg} as n")
+                ->where('created_at', '>=', $awal)
+                ->when($filter, $filter)
+                ->groupBy('b')
+                ->pluck('n', 'b');
+
+            for ($i = 0; $i < 8; $i++) {
+                $hasil[$i] = (float) ($baris[$awal->copy()->addMonths($i)->format('Y-m')] ?? 0);
+            }
+        } catch (\Throwable $e) {
+            // abaikan: tampilkan garis datar
+        }
+
+        return $hasil;
+    }
+
+    /** Total nilai pesanan per bulan (Jan - Des) tahun ini, tidak termasuk yang dibatalkan. */
+    private function perBulanTahunIni(): array
+    {
+        $hasil = array_fill(0, 12, 0);
+        $t = self::TABEL_ORDER;
+
+        try {
+            if (! Schema::hasTable($t) || ! Schema::hasColumn($t, self::KOLOM_NILAI)) {
+                return $hasil;
+            }
+
+            $baris = DB::table($t)
+                ->selectRaw('MONTH(created_at) as b, SUM(`' . self::KOLOM_NILAI . '`) as n')
+                ->whereYear('created_at', now()->year)
+                ->where('order_status', '!=', 'cancelled')
+                ->groupBy('b')
+                ->pluck('n', 'b');
+
+            foreach ($baris as $bln => $n) {
+                $hasil[(int) $bln - 1] = (float) $n;
+            }
+        } catch (\Throwable $e) {
+            // abaikan
+        }
+
+        return $hasil;
+    }
+
+    /** 5 pesanan terakhir, lengkap dengan nama pembeli dan vendor. */
+    private function transaksiTerbaru(): array
+    {
+        $o = self::TABEL_ORDER;
+
+        try {
+            if (! Schema::hasTable($o)) {
+                return [];
+            }
+
+            // Kalau toko.user_id sudah ada, tampilkan nama toko; kalau belum, nama akun vendor.
+            $adaToko = Schema::hasTable('toko') && Schema::hasColumn('toko', 'user_id');
+
+            $q = DB::table("{$o} as o")
+                ->leftJoin('users as b', 'b.id', '=', 'o.buyer_id')
+                ->leftJoin('users as v', 'v.id', '=', 'o.vendor_id');
+            if ($adaToko) {
+                $q->leftJoin('toko as t', 't.user_id', '=', 'o.vendor_id');
+            }
+
+            return $q->selectRaw(
+                    'o.order_number, o.grand_total, o.order_status, b.name as pembeli, '
+                    . ($adaToko ? 'COALESCE(t.nama_toko, v.name)' : 'v.name') . ' as vendor'
+                )
+                ->orderByDesc('o.id')
+                ->take(5)
+                ->get()
+                ->map(function ($r) {
+                    [$label, $kelas] = self::STATUS_ORDER[$r->order_status] ?? [ucfirst((string) $r->order_status), 'pending'];
+
+                    return [
+                        'invoice' => $r->order_number,
+                        'pembeli' => $r->pembeli ?: '-',
+                        'vendor'  => $r->vendor ?: '-',
+                        'total'   => 'Rp ' . number_format((float) $r->grand_total, 0, ',', '.'),
+                        'label'   => $label,
+                        'kelas'   => $kelas,
+                    ];
+                })
+                ->all();
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    /** Rp 850.000 / Rp 150 Jt / Rp 1,2 M (miliar) */
+    private function rupiah(float $n): string
+    {
+        $pendek = fn (float $v) => rtrim(rtrim(number_format($v, 1, ',', '.'), '0'), ',');
+
+        if ($n >= 1e9) {
+            return 'Rp ' . $pendek($n / 1e9) . ' M';
+        }
+        if ($n >= 1e6) {
+            return 'Rp ' . $pendek($n / 1e6) . ' Jt';
+        }
+
+        return 'Rp ' . number_format($n, 0, ',', '.');
+    }
+
+    /** Deretan angka => path SVG melengkung (garis & area). $max = nilai tertinggi pada skala. */
     private function smoothPath(array $values, float $w, float $h, float $max): array
     {
         $n = count($values);
         $pts = [];
         foreach ($values as $i => $v) {
-            $pts[] = [$i * $w / ($n - 1), $h - ($v / $max) * ($h - 8)];
+            $pts[] = [$i * $w / ($n - 1), $h - 4 - ($v / $max) * ($h - 12)];
         }
 
         $line = sprintf('M%.1f,%.1f', $pts[0][0], $pts[0][1]);

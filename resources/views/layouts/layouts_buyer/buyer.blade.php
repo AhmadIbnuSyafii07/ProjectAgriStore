@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@yield('title', 'Beranda') - {{ $umum['platform'] }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/buyer.css') }}">
+</head>
+<body>
+
+<div class="bz-topbar">
+    <div class="bz-wrap">
+        <span><x-buyer.icon name="shield" :size="14" /> Vendor terverifikasi admin</span>
+        <span><x-buyer.icon name="check" :size="14" /> Harga &amp; stok langsung dari penjual</span>
+        <span><x-buyer.icon name="truck" :size="14" /> Dikirim ke kebun Anda</span>
+    </div>
+</div>
+
+<header class="bz-header">
+    <div class="bz-wrap bz-head">
+        <a class="bz-logo" href="{{ route('buyer.beranda') }}">
+            <span class="bz-logo-mark"><x-buyer.icon name="leaf" :size="20" /></span>
+            <span>{{ $umum['platform'] }}</span>
+        </a>
+
+        <form class="bz-search" method="GET" action="{{ route('buyer.katalog') }}" role="search">
+            <x-buyer.icon name="search" :size="17" />
+            <input type="search" name="q" value="{{ request('q') }}" placeholder="Cari pupuk, egrek, sprayer, dll.">
+            @if (request('contoh')) <input type="hidden" name="contoh" value="1"> @endif
+        </form>
+
+        <div class="bz-actions">
+            <button type="button" class="bz-act" data-soon="Halaman masuk dibuat bersama modul autentikasi.">
+                <x-buyer.icon name="user" :size="21" /><span>Masuk</span>
+            </button>
+            <button type="button" class="bz-act" data-soon="Keranjang aktif setelah produk dari penjual terhubung.">
+                <x-buyer.icon name="cart" :size="21" /><i class="bz-count">0</i><span>Keranjang</span>
+            </button>
+            <button type="button" class="bz-act" data-soon="Notifikasi pesanan muncul di sini nanti.">
+                <x-buyer.icon name="bell" :size="21" /><i class="bz-count">0</i><span>Notifikasi</span>
+            </button>
+        </div>
+    </div>
+
+    <nav class="bz-nav">
+        <div class="bz-wrap bz-nav-in">
+            <a href="{{ route('buyer.beranda') }}" class="{{ request()->routeIs('buyer.beranda') ? 'on' : '' }}">Beranda</a>
+            <a href="{{ route('buyer.katalog') }}" class="{{ request()->routeIs('buyer.katalog') ? 'on' : '' }}">Katalog</a>
+            @if ($umum['kalkulator'])
+                <a href="{{ route('buyer.kalkulator') }}" class="{{ request()->routeIs('buyer.kalkulator') ? 'on' : '' }}">Kalkulator Pupuk</a>
+            @endif
+            <button type="button" data-soon="Akun Saya aktif setelah login dibuat.">Akun Saya</button>
+            <button type="button" data-soon="Chat penjual dibuat di tahap berikutnya.">Chat Penjual</button>
+        </div>
+    </nav>
+
+    <div class="bz-sub">
+        <div class="bz-wrap bz-sub-in">
+            <a href="{{ route('buyer.katalog') }}" class="{{ request()->routeIs('buyer.katalog') && ! request('kategori') ? 'on' : '' }}">Semua Kategori</a>
+            @foreach ($kategori as $nama => $ikon)
+                <a href="{{ route('buyer.katalog', ['kategori' => [$nama]]) }}"
+                   class="{{ in_array($nama, (array) request('kategori'), true) ? 'on' : '' }}">{{ $nama }}</a>
+            @endforeach
+        </div>
+    </div>
+</header>
+
+@if ($umum['pemeliharaan'])
+    <div class="bz-maint">Situs sedang dalam pemeliharaan. Sebagian fitur mungkin terbatas sementara waktu.</div>
+@endif
+
+<main>
+    @yield('content')
+</main>
+
+<footer class="bz-footer">
+    <div class="bz-wrap bz-foot-grid">
+        <div>
+            <a class="bz-logo light" href="{{ route('buyer.beranda') }}">
+                <span class="bz-logo-mark"><x-buyer.icon name="leaf" :size="20" /></span><span>{{ $umum['platform'] }}</span>
+            </a>
+            <p class="bz-foot-text">Pupuk dan peralatan kebun sawit dari banyak penjual terverifikasi, stok dan harga jelas.</p>
+        </div>
+        <div>
+            <h4>Belanja</h4>
+            <a href="{{ route('buyer.katalog') }}">Katalog Produk</a>
+            @foreach ($kategori as $nama => $ikon)
+                <a href="{{ route('buyer.katalog', ['kategori' => [$nama]]) }}">{{ $nama }}</a>
+            @endforeach
+            @if ($umum['kalkulator']) <a href="{{ route('buyer.kalkulator') }}">Kalkulator Pupuk</a> @endif
+        </div>
+        <div>
+            <h4>Penjual</h4>
+            <button type="button" data-soon="Pendaftaran penjual dibuat bersama modul autentikasi.">Daftar Jadi Penjual</button>
+            <a href="{{ route('buyer.beranda') }}#langkah">Cara Belanja</a>
+        </div>
+        <div>
+            <h4>Hubungi Kami</h4>
+            @if ($umum['email'])   <span>{{ $umum['email'] }}</span> @endif
+            @if ($umum['telepon']) <span>{{ $umum['telepon'] }}</span> @endif
+            @if ($umum['alamat'])  <span>{{ $umum['alamat'] }}</span> @endif
+            @if (! $umum['email'] && ! $umum['telepon'] && ! $umum['alamat'])
+                <span>Kontak diatur di Konfigurasi Sistem.</span>
+            @endif
+        </div>
+    </div>
+    <div class="bz-foot-bottom">
+        <div class="bz-wrap">{{ $umum['platform'] }} · Bengkel Pemrograman Web · Politeknik Caltex Riau</div>
+    </div>
+</footer>
+
+<div class="bz-toast" id="bz-toast"></div>
+
+<script>
+(function () {
+    var el = document.getElementById('bz-toast'), t;
+    document.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-soon]');
+        if (!b) return;
+        el.textContent = b.dataset.soon;
+        el.classList.add('show');
+        clearTimeout(t);
+        t = setTimeout(function () { el.classList.remove('show'); }, 2800);
+    });
+})();
+</script>
+</body>
+</html>

@@ -485,3 +485,11 @@ section.lp-card { margin-bottom: 20px; }
     .lp-linepath, .lp-area { animation: none; }
     .lp-donut .seg, .lp-bar i { transition: none; }
 }
+
+/* DASHBOARD TERHUBUNG */
+.inline-form { display: inline; }
+.dash-link { font-size: 12px; font-weight: 600; color: var(--blue); text-decoration: none; }
+.dash-link:hover { text-decoration: underline; }
+.chart-empty { height: 230px; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--muted); font-size: 12.5px; line-height: 1.6; border-bottom: 1px solid var(--border); background: repeating-linear-gradient(0deg, transparent, transparent 45px, #f0f2f7 45px, #f0f2f7 46px); border-radius: 8px 8px 0 0; }
+
+.tag.cancelled { background: #9aa3b8; }

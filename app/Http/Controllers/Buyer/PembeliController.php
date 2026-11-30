@@ -1,0 +1,136 @@
+<?php
+
+namespace App\Http\Controllers\Buyer;
+
+use App\Http\Controllers\Controller;
+use App\Models\Pengaturan;
+use Illuminate\Http\Request;
+
+class PembeliController extends Controller
+{
+    /** Kategori = sama dengan modul admin. nama => ikon */
+    private const KATEGORI = [
+        'Pupuk'             => 'sack',
+        'Alat Panen'        => 'egrek',
+        'Alat Semprot'      => 'sprayer',
+        'Keselamatan Kerja' => 'helmet',
+    ];
+
+    public function beranda(Request $request)
+    {
+        $contoh = $request->boolean('contoh');
+        $semua  = $contoh ? collect($this->contohProduk()) : collect();
+
+        // Sengaja kosong dulu: nanti diisi dari produk yang ditambahkan penjual.
+        $terlaris = $semua->sortByDesc('ulasan')->take(6)->values();
+        $baru     = $semua->where('label', 'Baru')->take(4)->values();
+
+        return view('buyer.beranda', [
+            'umum'     => $this->umum(),
+            'kategori' => self::KATEGORI,
+            'terlaris' => $terlaris,
+            'baru'     => $baru,
+            'contoh'   => $contoh,
+        ]);
+    }
+
+    public function katalog(Request $request)
+    {
+        $contoh = $request->boolean('contoh');
+        $produk = $contoh ? collect($this->contohProduk()) : collect();
+
+        // Filter (berlaku untuk data contoh; nanti pindahkan ke query database)
+        if ($q = mb_strtolower(trim((string) $request->query('q')))) {
+            $produk = $produk->filter(fn ($p) => str_contains(mb_strtolower($p['nama'].' '.$p['toko']), $q));
+        }
+        $pilih = array_filter((array) $request->query('kategori'));
+        if ($pilih) {
+            $produk = $produk->whereIn('kategori', $pilih);
+        }
+        $min = (int) $request->query('min', 0);
+        $max = (int) $request->query('max', 1000000);
+        $produk = $produk->filter(fn ($p) => $p['harga'] >= $min && $p['harga'] <= $max);
+
+        $urut = $request->query('urut', 'terlaris');
+        $produk = match ($urut) {
+            'harga_asc'  => $produk->sortBy('harga'),
+            'harga_desc' => $produk->sortByDesc('harga'),
+            'terbaru'    => $produk->sortByDesc(fn ($p) => $p['label'] === 'Baru'),
+            default      => $produk->sortByDesc('ulasan'),
+        };
+
+        return view('buyer.katalog', [
+            'umum'     => $this->umum(),
+            'kategori' => self::KATEGORI,
+            'produk'   => $produk->values(),
+            'kalk'     => $this->kalkulatorData(),
+            'contoh'   => $contoh,
+            'min'      => $min,
+            'max'      => $max,
+            'urut'     => $urut,
+        ]);
+    }
+
+    public function kalkulator()
+    {
+        return view('buyer.kalkulator', [
+            'umum'     => $this->umum(),
+            'kategori' => self::KATEGORI,
+            'kalk'     => $this->kalkulatorData(),
+        ]);
+    }
+
+    /** Pengaturan umum dari Konfigurasi Sistem (aman kalau tabelnya belum ada). */
+    private function umum(): array
+    {
+        $p = [];
+        try {
+            $p = Pengaturan::semua();
+        } catch (\Throwable $e) {
+            // tabel pengaturan belum ada => pakai nilai bawaan di bawah
+        }
+
+        return [
+            'platform'     => ($p['nama_platform'] ?? '') ?: 'SawitSupply',
+            'email'        => $p['email_dukungan'] ?? '',
+            'telepon'      => $p['telepon'] ?? '',
+            'alamat'       => $p['alamat'] ?? '',
+            'kalkulator'   => ($p['fitur_kalkulator'] ?? '1') === '1',
+            'pemeliharaan' => ($p['mode_pemeliharaan'] ?? '0') === '1',
+        ];
+    }
+
+    /**
+     * Data kalkulator pupuk.
+     * PERHATIAN: dosis & cadangan di bawah adalah ANGKA CONTOH, bukan rekomendasi agronomi.
+     * Cocokkan dengan sumber yang benar sebelum dipakai.
+     */
+    private function kalkulatorData(): array
+    {
+        return [
+            'sak_kg'   => 50,    // berat 1 sak (kg)
+            'cadangan' => 2.5,   // cadangan (%)
+            'jenis'    => [
+                ['nama' => 'NPK 13-6-27',  'dosis' => 2.5],  // kg per pohon per tahun
+                ['nama' => 'Urea (46% N)', 'dosis' => 1.5],
+                ['nama' => 'SP-36 / TSP',  'dosis' => 1.0],
+                ['nama' => 'MOP / KCl',    'dosis' => 1.5],
+            ],
+        ];
+    }
+
+    /** Data CONTOH untuk pratinjau tampilan (?contoh=1). Bukan data sungguhan. */
+    private function contohProduk(): array
+    {
+        return [
+            ['nama' => 'Pupuk NPK 13-6-27 (50 Kg)', 'toko' => 'Toko Sawit Makmur',     'rating' => 4.8, 'ulasan' => 128, 'harga' => 330000, 'satuan' => 'Sak',    'kategori' => 'Pupuk',             'ikon' => 'sack',    'label' => 'Terlaris', 'stok' => 85],
+            ['nama' => 'Egrek Sawit Galah Panjang', 'toko' => 'CV Tani Subur',          'rating' => 4.7, 'ulasan' => 96,  'harga' => 450000, 'satuan' => 'Pcs',    'kategori' => 'Alat Panen',        'ikon' => 'egrek',   'label' => 'Terlaris', 'stok' => 12],
+            ['nama' => 'Pupuk Urea 50 Kg',          'toko' => 'Toko Sawit Makmur',     'rating' => 4.6, 'ulasan' => 88,  'harga' => 290000, 'satuan' => 'Sak',    'kategori' => 'Pupuk',             'ikon' => 'sack',    'label' => 'Terlaris', 'stok' => 60],
+            ['nama' => 'Sprayer Punggung 16 L',     'toko' => 'Distributor Pupuk Riau', 'rating' => 4.6, 'ulasan' => 74,  'harga' => 280000, 'satuan' => 'Pcs',    'kategori' => 'Alat Semprot',      'ikon' => 'sprayer', 'label' => 'Baru',     'stok' => 24],
+            ['nama' => 'Dodos Sawit Baja',          'toko' => 'CV Tani Subur',          'rating' => 4.7, 'ulasan' => 63,  'harga' => 120000, 'satuan' => 'Pcs',    'kategori' => 'Alat Panen',        'ikon' => 'egrek',   'label' => 'Baru',     'stok' => 120],
+            ['nama' => 'Sepatu Boot Keselamatan',   'toko' => 'Distributor Pupuk Riau', 'rating' => 4.5, 'ulasan' => 41,  'harga' => 175000, 'satuan' => 'Pasang', 'kategori' => 'Keselamatan Kerja', 'ikon' => 'helmet',  'label' => null,       'stok' => 45],
+            ['nama' => 'Helm Proyek Safety',        'toko' => 'Toko Sawit Makmur',     'rating' => 4.4, 'ulasan' => 33,  'harga' => 65000,  'satuan' => 'Pcs',    'kategori' => 'Keselamatan Kerja', 'ikon' => 'helmet',  'label' => 'Baru',     'stok' => 0],
+            ['nama' => 'Nozzle Semprot Kuningan',   'toko' => 'Distributor Pupuk Riau', 'rating' => 4.3, 'ulasan' => 27,  'harga' => 45000,  'satuan' => 'Pcs',    'kategori' => 'Alat Semprot',      'ikon' => 'sprayer', 'label' => 'Baru',     'stok' => 9],
+        ];
+    }
+}
