@@ -493,3 +493,55 @@ section.lp-card { margin-bottom: 20px; }
 .chart-empty { height: 230px; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--muted); font-size: 12.5px; line-height: 1.6; border-bottom: 1px solid var(--border); background: repeating-linear-gradient(0deg, transparent, transparent 45px, #f0f2f7 45px, #f0f2f7 46px); border-radius: 8px 8px 0 0; }
 
 .tag.cancelled { background: #9aa3b8; }
+
+/* KELOLA TRANSAKSI TERHUBUNG */
+.st-belum   { background: #e8eaf0; color: #4b5468; }
+.st-ditolak { background: #fde2e2; color: #b42318; }
+.st-batal   { background: #9aa3b8; color: #fff; }
+
+.tx-tabs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 14px; padding-bottom: 4px; }
+.tx-tabs a { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border); background: #fff; font-size: 12.5px; color: #4b5468; text-decoration: none; white-space: nowrap; transition: background .15s, box-shadow .15s; }
+.tx-tabs a:hover { background: #f3f5fa; }
+.tx-tabs a.on { background: var(--blue); border-color: var(--blue); color: #fff; box-shadow: 0 4px 12px rgba(47,107,255,.3); }
+.tx-tabs b { font-weight: 600; font-size: 11px; background: rgba(0,0,0,.07); padding: 1px 8px; border-radius: 999px; }
+.tx-tabs a.on b { background: rgba(255,255,255,.25); }
+.tx-tabs a.urgent b { background: #f0603a; color: #fff; }
+.tx-row-alert td:first-child { box-shadow: inset 3px 0 0 #f5a524; }
+.tbl-transaksi strong { display: block; font-weight: 600; }
+
+.tx-more { position: relative; display: inline-block; }
+.tx-more summary { list-style: none; cursor: pointer; }
+.tx-more summary::-webkit-details-marker { display: none; }
+.tx-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 210px; background: #fff; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 14px 30px rgba(20,30,60,.16); padding: 6px; display: grid; gap: 2px; text-align: left; }
+.tx-menu form { display: block; }
+.tx-act { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: none; text-align: left; padding: 9px 12px; border-radius: 8px; font: inherit; font-size: 12.5px; cursor: pointer; color: #1f2a44; }
+.tx-act:hover { background: #f3f5fa; }
+.tx-act.ok   { color: #167a4a; }
+.tx-act.warn { color: #b45309; }
+.tx-act.bad  { color: #b42318; }
+
+.tx-dialog { width: min(640px, 94vw); max-height: 90vh; overflow-y: auto; text-align: left; }
+.tx-dhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+.tx-dhead small { font-size: 11px; color: var(--muted); }
+.tx-dhead h3 { font-size: 18px; margin: 0; }
+.tx-steps { list-style: none; display: flex; justify-content: space-between; margin: 0 0 18px; padding: 0; position: relative; }
+.tx-steps::before { content: ''; position: absolute; left: 6%; right: 6%; top: 13px; height: 2px; background: var(--border); }
+.tx-steps li { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; font-size: 11px; color: var(--muted); }
+.tx-steps i { width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 2px solid var(--border); display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 600; }
+.tx-steps li.done { color: var(--text); font-weight: 500; }
+.tx-steps li.done i { background: var(--blue); border-color: var(--blue); color: #fff; }
+.tx-cancel { background: #f0f1f5; color: #4b5468; border-radius: 10px; padding: 10px 14px; font-size: 12.5px; margin-bottom: 16px; }
+.tx-info { display: grid; grid-template-columns: 120px 1fr; gap: 8px 12px; font-size: 12.5px; margin: 0 0 16px; }
+.tx-info dt { color: var(--muted); }
+.tx-info dd { font-weight: 500; }
+.tx-info dd small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; }
+.tx-items { margin-bottom: 12px; }
+.tx-sum { display: grid; gap: 4px; margin-left: auto; width: min(300px, 100%); font-size: 12.5px; }
+.tx-sum div { display: flex; justify-content: space-between; gap: 16px; color: var(--muted); }
+.tx-sum b { color: var(--text); font-weight: 600; }
+.tx-sum .total { border-top: 1px dashed var(--border); padding-top: 8px; margin-top: 4px; font-size: 14px; }
+.tx-sum .total span, .tx-sum .total b { color: var(--text); font-weight: 600; }
+.tx-foot { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+.tx-foot form { display: block; }
+.tx-foot .tx-act { width: auto; border: 1px solid var(--border); padding: 7px 14px; }
+.tx-foot .btn-o { margin-left: 4px; }

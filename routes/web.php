@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\PenggunaController;
 use App\Http\Controllers\Admin\KonfigurasiController;
 use App\Http\Controllers\Admin\LaporanController;
 use App\Http\Controllers\Buyer\PembeliController;
+use App\Http\Controllers\Admin\TransaksiController;
 
 // Halaman utama pembeli
 Route::get('/', [PembeliController::class, 'beranda'])->name('buyer.beranda');
@@ -45,8 +46,15 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::put('/konfigurasi', [KonfigurasiController::class, 'update'])->name('konfigurasi.update');
     Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan');
 
+    // ---- Kelola Transaksi ----
+    Route::get('/transaksi', [TransaksiController::class, 'index'])->name('transaksi');
+    Route::get('/transaksi/export', [TransaksiController::class, 'export'])->name('transaksi.export');
+    Route::patch('/transaksi/{id}/setujui', [TransaksiController::class, 'setujui'])->whereNumber('id')->name('transaksi.setujui');
+    Route::patch('/transaksi/{id}/tolak', [TransaksiController::class, 'tolak'])->whereNumber('id')->name('transaksi.tolak');
+    Route::patch('/transaksi/{id}/batal', [TransaksiController::class, 'batalkan'])->whereNumber('id')->name('transaksi.batal');
+
     // ---- Placeholder Menu Lain ----
-    foreach (['transaksi'] as $page) {
+    foreach ([] as $page) {
         Route::get("/$page", fn () => redirect()->route('admin.dashboard'))->name($page);
     }
 });
