@@ -9,7 +9,13 @@
         @if (! empty($p['label']))
             <span class="bz-badge {{ strtolower($p['label']) }}">{{ $p['label'] }}</span>
         @endif
-        <x-buyer.icon :name="$p['ikon']" :size="62" />
+
+        @if (! empty($p['gambar']))
+            <img src="{{ $p['gambar'] }}" alt="{{ $p['nama'] }}" style="width:100%; height:100%; object-fit:cover;">
+        @else
+            <x-buyer.icon :name="$p['ikon']" :size="62" />
+        @endif
+
         @if ($habis)
             <span class="bz-stock out">Habis</span>
         @elseif ($menipis)

@@ -33,9 +33,19 @@
         </form>
 
         <div class="bz-actions">
-            <button type="button" class="bz-act" data-soon="Halaman masuk dibuat bersama modul autentikasi.">
-                <x-buyer.icon name="user" :size="21" /><span>Masuk</span>
-            </button>
+            @auth
+                <form method="POST" action="{{ route('logout') }}" style="display:inline;">
+                    @csrf
+                    <button type="submit" class="bz-act" title="Keluar dari akun ({{ auth()->user()->name }})">
+                        <x-buyer.icon name="user" :size="21" /><span>Keluar</span>
+                    </button>
+                </form>
+            @else
+                <a href="{{ route('login') }}" class="bz-act">
+                    <x-buyer.icon name="user" :size="21" /><span>Masuk</span>
+                </a>
+            @endauth
+
             <button type="button" class="bz-act" data-soon="Keranjang aktif setelah produk dari penjual terhubung.">
                 <x-buyer.icon name="cart" :size="21" /><i class="bz-count">0</i><span>Keranjang</span>
             </button>

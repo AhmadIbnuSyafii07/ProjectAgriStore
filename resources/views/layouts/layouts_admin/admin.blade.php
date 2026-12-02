@@ -50,9 +50,9 @@
             @endforeach
         </nav>
 
-        <form method="POST" action="#" class="logout">
+        <form method="POST" action="{{ route('logout') }}" class="logout">
             @csrf
-            <button type="button"><x-admin.icon name="logout" :size="17" /> Log Out</button>
+            <button type="submit"><x-admin.icon name="logout" :size="17" /> Log Out</button>
         </form>
     </aside>
 

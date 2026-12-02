@@ -3,14 +3,22 @@
 @section('title', 'Profil Toko')
 
 @section('content')
-<div class="page-head"><div><h1>Profil Toko</h1><p>Ubah nama toko dan akun login Anda.</p></div></div>
+<div class="page-head"><div><h1>Profil Toko</h1><p>Ubah informasi toko, pemilik, dan akun login Anda.</p></div></div>
 
 <form method="POST" action="{{ route('seller.profile.update') }}" class="panel">
     @csrf @method('PUT')
     <div class="form-grid">
         <div class="field">
-            <label for="name">Nama toko</label>
+            <label for="nama_toko">Nama Toko</label>
+            <input type="text" id="nama_toko" name="nama_toko" value="{{ old('nama_toko', $toko->nama_toko ?? $user->name) }}" required>
+        </div>
+        <div class="field">
+            <label for="name">Nama Pemilik</label>
             <input type="text" id="name" name="name" value="{{ old('name', $user->name) }}" required>
+        </div>
+        <div class="field">
+            <label for="wilayah">Wilayah / Kota</label>
+            <input type="text" id="wilayah" name="wilayah" value="{{ old('wilayah', $toko->wilayah ?? '') }}" placeholder="Contoh: Kabupaten Bengkalis, Riau">
         </div>
         <div class="field">
             <label for="email">Email</label>

@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Buyer;
 
 use App\Http\Controllers\Controller;
 use App\Models\Pengaturan;
+use App\Models\Product;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class PembeliController extends Controller
 {
@@ -19,11 +22,10 @@ class PembeliController extends Controller
     public function beranda(Request $request)
     {
         $contoh = $request->boolean('contoh');
-        $semua  = $contoh ? collect($this->contohProduk()) : collect();
+        $semua  = $contoh ? collect($this->contohProduk()) : $this->produkDatabase();
 
-        // Sengaja kosong dulu: nanti diisi dari produk yang ditambahkan penjual.
         $terlaris = $semua->sortByDesc('ulasan')->take(6)->values();
-        $baru     = $semua->where('label', 'Baru')->take(4)->values();
+        $baru     = $semua->take(4)->values();
 
         return view('buyer.beranda', [
             'umum'     => $this->umum(),
@@ -37,9 +39,8 @@ class PembeliController extends Controller
     public function katalog(Request $request)
     {
         $contoh = $request->boolean('contoh');
-        $produk = $contoh ? collect($this->contohProduk()) : collect();
+        $produk = $contoh ? collect($this->contohProduk()) : $this->produkDatabase();
 
-        // Filter (berlaku untuk data contoh; nanti pindahkan ke query database)
         if ($q = mb_strtolower(trim((string) $request->query('q')))) {
             $produk = $produk->filter(fn ($p) => str_contains(mb_strtolower($p['nama'].' '.$p['toko']), $q));
         }
@@ -48,14 +49,14 @@ class PembeliController extends Controller
             $produk = $produk->whereIn('kategori', $pilih);
         }
         $min = (int) $request->query('min', 0);
-        $max = (int) $request->query('max', 1000000);
+        $max = (int) $request->query('max', 100000000);
         $produk = $produk->filter(fn ($p) => $p['harga'] >= $min && $p['harga'] <= $max);
 
         $urut = $request->query('urut', 'terlaris');
         $produk = match ($urut) {
             'harga_asc'  => $produk->sortBy('harga'),
             'harga_desc' => $produk->sortByDesc('harga'),
-            'terbaru'    => $produk->sortByDesc(fn ($p) => $p['label'] === 'Baru'),
+            'terbaru'    => $produk->sortByDesc('id'),
             default      => $produk->sortByDesc('ulasan'),
         };
 
@@ -69,6 +70,40 @@ class PembeliController extends Controller
             'max'      => $max,
             'urut'     => $urut,
         ]);
+    }
+
+    /** Ambil produk aktif HANYA dari penjual yang tokonya terdaftar & aktif di tabel toko */
+    private function produkDatabase(): Collection
+    {
+        $namaTokoMap = DB::table('toko')
+            ->where('status', 'aktif')
+            ->pluck('nama_toko', 'user_id');
+
+        return Product::with(['category', 'vendor'])
+            ->where('is_active', true)
+            ->whereIn('vendor_id', $namaTokoMap->keys())
+            ->latest()
+            ->get()
+            ->map(function (Product $item) use ($namaTokoMap) {
+                $namaKategori = $item->category->category_name ?? 'Pupuk';
+                $ikon         = self::KATEGORI[$namaKategori] ?? 'sack';
+                $namaToko     = $namaTokoMap[$item->vendor_id];
+
+                return [
+                    'id'       => $item->id,
+                    'nama'     => $item->product_name,
+                    'toko'     => $namaToko,
+                    'rating'   => 5.0,
+                    'ulasan'   => 0,
+                    'harga'    => (float) $item->price,
+                    'satuan'   => $item->weight_gram >= 1000 ? ($item->weight_gram / 1000) . ' Kg' : $item->weight_gram . ' gr',
+                    'kategori' => $namaKategori,
+                    'ikon'     => $ikon,
+                    'gambar'   => $item->image_url,
+                    'label'    => $item->created_at?->greaterThanOrEqualTo(now()->subDays(7)) ? 'Baru' : null,
+                    'stok'     => (int) $item->stock,
+                ];
+            });
     }
 
     public function kalkulator()
