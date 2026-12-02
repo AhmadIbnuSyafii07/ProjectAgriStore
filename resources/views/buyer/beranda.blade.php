@@ -118,12 +118,42 @@
     @endif
 
     {{-- ============ AJAKAN PENJUAL ============ --}}
+       {{-- ============ AJAKAN PENJUAL ============ --}}
     <section class="bz-seller">
         <div>
             <h3>Punya toko pertanian?</h3>
             <p>Jual pupuk dan peralatan Anda ke ribuan pemilik kebun. Pendaftaran diverifikasi admin.</p>
         </div>
-        <button type="button" class="bz-btn dark" data-soon="Pendaftaran penjual dibuat bersama modul autentikasi.">Daftar Jadi Penjual</button>
+
+        <div class="bz-seller-actions">
+            @guest
+                <a href="{{ Route::has('penjual.register') ? route('penjual.register') : route('seller.register') }}"
+                   class="bz-btn dark">Daftar Jadi Penjual</a>
+            @endguest
+
+           @auth
+    <form method="POST" action="{{ route('logout') }}">
+        @csrf
+        <button type="submit">Keluar</button>
+    </form>
+@else
+    <a href="{{ route('login') }}">Masuk</a>
+@endauth
+        </div>
     </section>
-</div>
+
+    <style>
+        .bz-seller-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .bz-seller .btn-logout {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 12px 22px;
+            font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1;
+            color: #5a3319; background: transparent;
+            border: 1.5px solid #5a3319; border-radius: 999px;
+            cursor: pointer;
+            transition: background .15s, color .15s, border-color .15s;
+        }
+        .bz-seller .btn-logout:hover { background: #b3261e; border-color: #b3261e; color: #fff; }
+        .bz-seller .btn-logout:focus-visible { outline: 3px solid rgba(212,160,60,.5); outline-offset: 2px; }
+    </style>
 @endsection
