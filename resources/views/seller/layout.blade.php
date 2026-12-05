@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Dashboard') | SawitSupply Penjual</title>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/seller.css') }}">
 </head>
 <body>
@@ -20,49 +20,53 @@
 
 <div class="shell" id="shell">
     <aside class="sidebar">
-        <a href="{{ route('seller.dashboard') }}" class="brand">SS</a>
+        <a href="{{ route('seller.dashboard') }}" class="brand"><span class="brand-mark">SS</span> SawitSupply</a>
 
         <nav class="nav">
+            <span class="nav-label">UTAMA</span>
             <a href="{{ route('seller.dashboard') }}" class="nav-link {{ request()->routeIs('seller.dashboard') ? 'active' : '' }}">
-                <x-seller.icon name="home" /> <span>Home</span>
+                <x-seller.icon name="home" /> <span>Dashboard</span>
             </a>
 
             <details class="nav-group" {{ request()->routeIs('seller.products.*') ? 'open' : '' }}>
                 <summary class="nav-link {{ request()->routeIs('seller.products.*') ? 'active' : '' }}">
-                    <x-seller.icon name="box" /> <span>My Products</span>
+                    <x-seller.icon name="box" /> <span>Produk Saya</span>
                     <x-seller.icon name="chevron" :size="14" class="icon caret" />
                 </summary>
-                <a href="{{ route('seller.products.create') }}" class="nav-sub">Add</a>
-                <a href="{{ route('seller.products.index') }}" class="nav-sub">Edit</a>
+                <a href="{{ route('seller.products.index') }}" class="nav-sub {{ request()->routeIs('seller.products.index', 'seller.products.edit') ? 'on' : '' }}">Daftar produk</a>
+                <a href="{{ route('seller.products.create') }}" class="nav-sub {{ request()->routeIs('seller.products.create') ? 'on' : '' }}">Tambah produk</a>
             </details>
 
             <a href="{{ route('seller.orders.index', ['status' => 'new']) }}" class="nav-link {{ request()->routeIs('seller.orders.*') ? 'active' : '' }}">
-                <x-seller.icon name="cart" /> <span>New Orders</span>
+                <x-seller.icon name="cart" /> <span>Pesanan</span>
                 @if ($newCount > 0)<span class="badge">{{ $newCount }}</span>@endif
             </a>
             <a href="{{ route('seller.chat.index') }}" class="nav-link {{ request()->routeIs('seller.chat.*') ? 'active' : '' }}">
                 <x-seller.icon name="bell" /> <span>Chat Pembeli</span>
                 @if ($unreadChat > 0)<span class="badge">{{ $unreadChat }}</span>@endif
             </a>
+
+            <span class="nav-label">TOKO</span>
             <a href="{{ route('seller.stock.index') }}" class="nav-link {{ request()->routeIs('seller.stock.*') ? 'active' : '' }}">
-                <x-seller.icon name="stock" /> <span>Manage Stock</span>
+                <x-seller.icon name="stock" /> <span>Kelola Stok</span>
             </a>
             <a href="{{ route('seller.reports.index') }}" class="nav-link {{ request()->routeIs('seller.reports.*') ? 'active' : '' }}">
-                <x-seller.icon name="report" /> <span>Sales Reports</span>
+                <x-seller.icon name="report" /> <span>Laporan Penjualan</span>
             </a>
             <a href="{{ route('seller.profile.edit') }}" class="nav-link {{ request()->routeIs('seller.profile.*') ? 'active' : '' }}">
-                <x-seller.icon name="user" /> <span>Shop Profile</span>
+                <x-seller.icon name="user" /> <span>Profil Toko</span>
             </a>
         </nav>
 
         <div class="side-actions">
-            <a href="{{ route('seller.products.create') }}" class="btn btn-primary"><x-seller.icon name="plus" :size="16" /> Add Product</a>
-            <a href="{{ route('seller.orders.index') }}" class="btn btn-outline"><x-seller.icon name="list" :size="16" /> View Orders</a>
+            <p>Lengkapi katalog agar produk Anda lebih mudah ditemukan pembeli.</p>
+            <a href="{{ route('seller.products.create') }}" class="btn btn-primary"><x-seller.icon name="plus" :size="16" /> Tambah Produk</a>
+            <a href="{{ route('seller.orders.index') }}" class="btn btn-outline"><x-seller.icon name="list" :size="16" /> Lihat Pesanan</a>
         </div>
 
         <form method="POST" action="{{ $logout }}" class="logout">
             @csrf
-            <button type="submit" class="nav-link"><x-seller.icon name="logout" /> <span>Log Out</span></button>
+            <button type="submit" class="nav-link"><x-seller.icon name="logout" /> <span>Keluar</span></button>
         </form>
     </aside>
 
