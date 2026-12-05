@@ -1351,3 +1351,41 @@ body {
 .v3-lp-bar b {
     color: #e2e8f0;
 }
+
+/* Penyesuaian Ukuran Sidebar V3 (Versi Lebih Besar & Tegas) */
+.sidebar {
+    width: 245px !important;
+    padding: 22px 16px !important;
+}
+
+.brand-name {
+    font-size: 18px !important;
+}
+
+.nav {
+    gap: 8px !important;
+}
+
+.nav-item {
+    font-size: 14.5px !important;
+    font-weight: 500 !important;
+    padding: 12px 15px !important;
+    gap: 13px !important;
+}
+
+.nav-item svg {
+    width: 19px !important;
+    height: 19px !important;
+}
+
+.profile-card strong {
+    font-size: 13.5px !important;
+}
+
+.profile-card small {
+    font-size: 11.5px !important;
+}
+
+.logout-btn {
+    font-size: 13.5px !important;
+}

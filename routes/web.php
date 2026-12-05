@@ -96,7 +96,10 @@ Route::prefix('admin')
         // ---- Konfigurasi & Laporan ----
         Route::get('/konfigurasi', [KonfigurasiController::class, 'index'])->name('konfigurasi');
         Route::put('/konfigurasi', [KonfigurasiController::class, 'update'])->name('konfigurasi.update');
+
         Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan');
+        Route::get('/laporan/export-excel', [LaporanController::class, 'exportExcel'])->name('laporan.export.excel');
+        Route::get('/laporan/export-pdf', [LaporanController::class, 'exportPdf'])->name('laporan.export.pdf');
 
         // ---- Kelola Transaksi ----
         Route::get('/transaksi', [TransaksiController::class, 'index'])->name('transaksi');

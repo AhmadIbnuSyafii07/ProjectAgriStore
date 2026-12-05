@@ -12,10 +12,80 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class LaporanController extends Controller
 {
     public function index(Request $request)
+    {
+        $data = $this->kumpulkanData($request);
+
+        return view('admin.laporan.index', $data);
+    }
+
+    /** Export Excel (.csv UTF-8 siap buka di Microsoft Excel) */
+    public function exportExcel(Request $request): StreamedResponse
+    {
+        $data = $this->kumpulkanData($request, false);
+        $namaFile = 'laporan-global-sawitsupply-' . now()->format('Ymd-His') . '.csv';
+
+        return response()->streamDownload(function () use ($data) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF"); // BOM UTF-8 agar Excel membaca format Indonesia dengan rapi
+
+            fputcsv($out, ['LAPORAN GLOBAL PLATFORM SAWITSUPPLY'], ';', '"', '\\');
+            fputcsv($out, ['Periode', $data['dari']->format('d/m/Y') . ' - ' . $data['sampai']->format('d/m/Y')], ';', '"', '\\');
+            fputcsv($out, ['Kategori', request('kategori') ?: 'Semua Kategori'], ';', '"', '\\');
+            fputcsv($out, [], ';', '"', '\\');
+
+            // Ringkasan KPI
+            fputcsv($out, ['RINGKASAN PERFORMA PLATFORM'], ';', '"', '\\');
+            fputcsv($out, ['Total Pendapatan Platform (Rp)', (int) $data['ringkasan']['pendapatan']], ';', '"', '\\');
+            fputcsv($out, ['Total Transaksi Sukses', $data['ringkasan']['transaksi']], ';', '"', '\\');
+            fputcsv($out, ['Produk Terlaris', $data['ringkasan']['terlaris'] . ' (' . $data['ringkasan']['terjual'] . ' terjual)'], ';', '"', '\\');
+            fputcsv($out, ['Vendor Aktif', $data['ringkasan']['vendor_aktif'] . ' dari ' . $data['ringkasan']['total_toko'] . ' toko'], ';', '"', '\\');
+            fputcsv($out, [], ';', '"', '\\');
+
+            // Distribusi Kategori
+            fputcsv($out, ['DISTRIBUSI PENJUALAN PER KATEGORI'], ';', '"', '\\');
+            fputcsv($out, ['Kategori', 'Total Penjualan (Rp)'], ';', '"', '\\');
+            foreach ($data['distribusi'] as $d) {
+                fputcsv($out, [$d['kategori'], (int) $d['nilai']], ';', '"', '\\');
+            }
+            fputcsv($out, [], ';', '"', '\\');
+
+            // Rekap Vendor
+            fputcsv($out, ['REKAPITULASI PERFORMA VENDOR'], ';', '"', '\\');
+            fputcsv($out, ['Nama Vendor', 'Wilayah', 'Total Produk', 'Pesanan Selesai', 'Total Omzet (Rp)', 'Kontribusi (%)', 'Status'], ';', '"', '\\');
+            foreach ($data['vendor'] as $v) {
+                $kontribusi = $data['totalOmzet'] > 0 ? round($v->omzet / $data['totalOmzet'] * 100) : 0;
+                fputcsv($out, [
+                    $v->nama,
+                    $v->wilayah,
+                    $v->produk,
+                    $v->pesanan,
+                    (int) $v->omzet,
+                    $kontribusi . '%',
+                    ucfirst($v->status),
+                ], ';', '"', '\\');
+            }
+
+            fclose($out);
+        }, $namaFile, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /** Export PDF (Halaman cetak bersih siap Save as PDF) */
+    public function exportPdf(Request $request)
+    {
+        $data = $this->kumpulkanData($request, false);
+
+        return view('admin.laporan.pdf', $data);
+    }
+
+    /* =========================================================
+       PEMBANTU PENGUMPUL DATA LAPORAN
+       ========================================================= */
+    private function kumpulkanData(Request $request, bool $paginate = true): array
     {
         $dari = $request->filled('dari')
             ? Carbon::parse($request->dari)->startOfDay()
@@ -27,7 +97,6 @@ class LaporanController extends Controller
 
         $kategoriDipilih = $request->input('kategori');
 
-        // Deteksi otomatis nama kolom di tabel categories
         $catCol = collect(['category_name', 'name', 'nama_kategori', 'title'])
             ->first(fn ($col) => Schema::hasColumn('categories', $col));
 
@@ -36,10 +105,9 @@ class LaporanController extends Controller
             : [];
 
         if (empty($kategori)) {
-            $kategori = ['Pupuk', 'Alat Panen', 'Alat Semprot', 'Keselamatan Kerja'];
+            $kategori = ['Pupuk', 'Alat Panen', 'Alat Semprot', 'APD'];
         }
 
-        // Base query transaksi yang valid (paid / completed)
         $baseOrders = Order::whereBetween('created_at', [$dari, $sampai])
             ->where(function ($q) {
                 $q->where('payment_status', 'paid')
@@ -55,7 +123,6 @@ class LaporanController extends Controller
         $pendapatan = (float) (clone $baseOrders)->sum('grand_total');
         $transaksi  = (int) (clone $baseOrders)->count();
 
-        // Hitung pertumbuhan dibanding bulan sebelumnya
         $awalBulanIni   = Carbon::now()->startOfMonth();
         $awalBulanLalu  = Carbon::now()->subMonthNoOverflow()->startOfMonth();
         $akhirBulanLalu = Carbon::now()->subMonthNoOverflow()->endOfMonth();
@@ -72,7 +139,6 @@ class LaporanController extends Controller
             ? round((($omzetBulanIni - $omzetBulanLalu) / $omzetBulanLalu) * 100)
             : ($omzetBulanIni > 0 ? 100 : 0);
 
-        // Produk terlaris pada periode terpilih
         $topItem = OrderItem::select('product_id', DB::raw('SUM(quantity) as total_qty'))
             ->whereHas('order', function ($q) use ($dari, $sampai) {
                 $q->whereBetween('created_at', [$dari, $sampai])
@@ -89,8 +155,7 @@ class LaporanController extends Controller
             ->orderByDesc('total_qty')
             ->first();
 
-        // Hitung jumlah vendor/toko tanpa bergantung pada model Store
-        $storeTable = collect(['stores', 'shops', 'vendors'])
+        $storeTable = collect(['stores', 'shops', 'vendors', 'toko'])
             ->first(fn ($tbl) => Schema::hasTable($tbl));
 
         if ($storeTable) {
@@ -116,7 +181,6 @@ class LaporanController extends Controller
             'total_toko'   => $totalToko,
         ];
 
-        // Data grafik garis Jan - Des
         $tahunGrafik     = $sampai->year;
         $pendapatanBulan = array_fill(0, 12, 0.0);
         $transaksiBulan  = array_fill(0, 12, 0);
@@ -143,7 +207,6 @@ class LaporanController extends Controller
             'transaksi'  => $transaksiBulan,
         ];
 
-        // Distribusi penjualan per kategori (donut chart)
         $distribusi = collect($kategori)->map(function ($namaKat) use ($dari, $sampai, $catCol) {
             $nilai = 0.0;
             if ($catCol) {
@@ -165,14 +228,11 @@ class LaporanController extends Controller
             ];
         })->values()->all();
 
-        // Rekapitulasi Performa Vendor
         $totalOmzet = $pendapatan;
+        $vendorQuery = User::where('role', 'vendor');
+        $vendor = $paginate ? $vendorQuery->paginate(10)->withQueryString() : $vendorQuery->get();
 
-        $vendor = User::where('role', 'vendor')
-            ->paginate(10)
-            ->withQueryString();
-
-        $vendor->getCollection()->transform(function ($u) use ($dari, $sampai, $kategoriDipilih, $catCol, $storeTable) {
+        $transformFn = function ($u) use ($dari, $sampai, $kategoriDipilih, $catCol, $storeTable) {
             $vOrders = Order::where('vendor_id', $u->id)
                 ->whereBetween('created_at', [$dari, $sampai])
                 ->where(function ($q) {
@@ -189,14 +249,16 @@ class LaporanController extends Controller
                 $storeRow = DB::table($storeTable)->where('user_id', $u->id)->first();
             }
 
-            $namaToko = $storeRow->store_name
+            $namaToko = $storeRow->nama_toko
+                ?? $storeRow->store_name
                 ?? $storeRow->shop_name
                 ?? $storeRow->name
                 ?? $u->shop_name
                 ?? $u->store_name
                 ?? $u->name;
 
-            $wilayah = $storeRow->city
+            $wilayah = $storeRow->wilayah
+                ?? $storeRow->city
                 ?? $storeRow->kabupaten
                 ?? $storeRow->address
                 ?? $u->city
@@ -213,9 +275,15 @@ class LaporanController extends Controller
                 'omzet'   => (float) $vOrders->sum('grand_total'),
                 'status'  => $statusPill,
             ];
-        });
+        };
 
-        return view('admin.laporan.index', compact(
+        if ($paginate) {
+            $vendor->getCollection()->transform($transformFn);
+        } else {
+            $vendor = $vendor->map($transformFn);
+        }
+
+        return compact(
             'ringkasan',
             'dari',
             'sampai',
@@ -224,6 +292,6 @@ class LaporanController extends Controller
             'distribusi',
             'vendor',
             'totalOmzet'
-        ));
+        );
     }
 }

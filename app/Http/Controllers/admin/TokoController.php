@@ -4,14 +4,18 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Toko;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 class TokoController extends Controller
 {
-    /** Daftar toko + pencarian + filter + (opsional) data toko yang sedang diedit */
+    /** Daftar toko + pencarian + filter + sinkronisasi otomatis akun vendor */
     public function index(Request $request)
     {
+        $this->sinkronkanVendor();
+
         $daftar = Toko::query()
             ->cari($request->q)
             ->when(
@@ -33,6 +37,39 @@ class TokoController extends Controller
         $editToko = $request->filled('edit') ? Toko::find($request->edit) : null;
 
         return view('admin.toko.index', compact('daftar', 'ringkasan', 'editToko'));
+    }
+
+    /** Pastikan setiap akun user dengan role vendor memiliki baris data di tabel toko */
+    private function sinkronkanVendor(): void
+    {
+        $adaUserId = Schema::hasColumn('toko', 'user_id');
+        $adaEmail  = Schema::hasColumn('toko', 'email');
+
+        $vendors = User::where('role', 'vendor')->get();
+
+        foreach ($vendors as $v) {
+            $sudahAda = Toko::query()
+                ->when($adaUserId, fn ($q) => $q->where('user_id', $v->id))
+                ->when($adaEmail, fn ($q) => $adaUserId ? $q->orWhere('email', $v->email) : $q->where('email', $v->email))
+                ->exists();
+
+            if (! $sudahAda) {
+                $toko = new Toko();
+                $isi = [
+                    'nama_toko'    => $v->shop_name ?? $v->store_name ?? ('Toko ' . $v->name),
+                    'nama_pemilik' => $v->name,
+                    'wilayah'      => $v->city ?? $v->address ?? 'Belum diisi',
+                    'status'       => ($v->status ?? 'aktif') === 'ditangguhkan' ? 'ditolak' : 'aktif',
+                ];
+                if ($adaUserId) {
+                    $isi['user_id'] = $v->id;
+                }
+                if ($adaEmail) {
+                    $isi['email'] = $v->email;
+                }
+                $toko->forceFill($isi)->save();
+            }
+        }
     }
 
     /** Tambah toko */

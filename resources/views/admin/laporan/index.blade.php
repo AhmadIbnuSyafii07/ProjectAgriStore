@@ -65,8 +65,8 @@
     <button type="submit" class="btn-o v3-btn-o">Terapkan</button>
 
     <div class="lp-export">
-        <button type="button" class="lp-btn pdf v3-btn-pdf" data-soon="Export PDF aktif setelah modul cetak terhubung.">Export PDF</button>
-        <button type="button" class="lp-btn xls v3-btn-xls" data-soon="Export Excel aktif setelah modul cetak terhubung.">Export Excel</button>
+        <a href="{{ route('admin.laporan.export.pdf', request()->query()) }}" target="_blank" rel="noopener" class="lp-btn pdf v3-btn-pdf">Export PDF</a>
+        <a href="{{ route('admin.laporan.export.excel', request()->query()) }}" class="lp-btn xls v3-btn-xls">Export Excel</a>
     </div>
 </form>
 
