@@ -1,7 +1,8 @@
 @extends('layouts.layouts_admin.admin')
 
 @section('title', 'Laporan Global')
-@section('breadcrumb', 'Dashboard Super Admin / Laporan Global')
+@section('page_title', 'Laporan Global')
+@section('subtitle', 'Analisis pendapatan dan performa seluruh platform.')
 
 @section('content')
 @php
@@ -9,81 +10,77 @@
         ? round($ringkasan['vendor_aktif'] / $ringkasan['total_toko'] * 100)
         : 0;
     $naik = $ringkasan['pertumbuhan'] >= 0;
+
+    $kartu = [
+        ['Total Pendapatan Platform', 'Rp ' . number_format($ringkasan['pendapatan'], 0, ',', '.'), ($naik ? '+' : '') . $ringkasan['pertumbuhan'] . '% dari bulan lalu', 'trend', 'lp-c1', 'M0,32 C25,30 45,22 70,18 C85,15 95,12 100,10'],
+        ['Total Transaksi Sukses',    number_format($ringkasan['transaksi'], 0, ',', '.'),         'Pesanan selesai',                                                     'check', 'lp-c2', 'M0,34 C30,32 50,26 75,20 C88,16 95,14 100,12'],
+        ['Produk Terlaris',           $ringkasan['terlaris'] ?? '-',                               number_format($ringkasan['terjual'], 0, ',', '.') . ' terjual',          'star',  'lp-c3', 'M0,35 C35,34 55,28 75,22 C88,18 95,19 100,18'],
+        ['Vendor Aktif',              $ringkasan['vendor_aktif'] . ' Toko',                        $persenVerif . '% dari ' . $ringkasan['total_toko'] . ' toko terverifikasi', 'store', 'lp-c4', 'M0,35 C30,35 55,24 75,22 C88,21 95,24 100,25'],
+    ];
+    $avColors = ['av-2', 'av-1', 'av-4', 'av-3', 'av-5'];
 @endphp
 
-{{-- ============ 4 KARTU RINGKASAN ============ --}}
-<section class="p-stats">
-    <div class="p-stat kc lp-c1">
-        <div class="p-stat-top"><span>Total Pendapatan Platform</span><span class="p-icon"><x-admin.icon name="trend" :size="15" /></span></div>
-        <strong>Rp {{ number_format($ringkasan['pendapatan'], 0, ',', '.') }}</strong>
-        <span class="p-sub">{{ $naik ? '+' : '' }}{{ $ringkasan['pertumbuhan'] }}% dari bulan lalu</span>
-    </div>
-    <div class="p-stat kc lp-c2">
-        <div class="p-stat-top"><span>Total Transaksi Sukses</span><span class="p-icon"><x-admin.icon name="check" :size="15" /></span></div>
-        <strong>{{ number_format($ringkasan['transaksi'], 0, ',', '.') }}</strong>
-        <span class="p-sub">Pesanan selesai</span>
-    </div>
-    <div class="p-stat kc lp-c3">
-        <div class="p-stat-top"><span>Produk Terlaris</span><span class="p-icon"><x-admin.icon name="star" :size="15" /></span></div>
-        <strong>{{ $ringkasan['terlaris'] ?? '-' }}</strong>
-        <span class="p-sub">{{ number_format($ringkasan['terjual'], 0, ',', '.') }} terjual</span>
-    </div>
-    <div class="p-stat kc lp-c4">
-        <div class="p-stat-top"><span>Vendor Aktif</span><span class="p-icon"><x-admin.icon name="store" :size="15" /></span></div>
-        <strong>{{ $ringkasan['vendor_aktif'] }} Toko</strong>
-        <span class="p-sub">{{ $persenVerif }}% dari {{ $ringkasan['total_toko'] }} toko terverifikasi</span>
-    </div>
+{{-- ============ 4 KARTU RINGKASAN GRADASI + SPARKLINE ============ --}}
+<section class="p-stats v3-p-stats">
+    @foreach ($kartu as [$label, $val, $sub, $icon, $class, $sparkPath])
+        <div class="p-stat v3-p-stat kc {{ $class }}">
+            <div class="p-stat-top">
+                <span>{{ $label }}</span>
+                <span class="p-icon"><x-admin.icon :name="$icon" :size="15" /></span>
+            </div>
+            <strong class="{{ $class === 'lp-c3' ? 'v3-lp-terlaris' : '' }}">{{ $val }}</strong>
+            <div class="v3-ps-foot">
+                <small>{{ $sub }}</small>
+                <svg viewBox="0 0 100 40" preserveAspectRatio="none" class="v3-ps-spark">
+                    <path d="{{ $sparkPath }} L100,40 L0,40 Z" fill="rgba(255,255,255,.18)"/>
+                    <path d="{{ $sparkPath }}" fill="none" stroke="rgba(255,255,255,.88)" stroke-width="2.2" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+                </svg>
+            </div>
+        </div>
+    @endforeach
 </section>
 
-{{-- ============ FILTER ============ --}}
-<form method="GET" action="{{ route('admin.laporan') }}" class="lp-filter" id="lp-form">
-    <div class="lp-date">
-        <x-admin.icon name="calendar" :size="15" />
+{{-- ============ FILTER BAR GLASS ============ --}}
+<form method="GET" action="{{ route('admin.laporan') }}" class="lp-filter v3-lp-filter" id="lp-form">
+    <div class="lp-date v3-lp-date">
+        <x-admin.icon name="calendar" :size="14" />
         <input type="date" name="dari" value="{{ $dari->toDateString() }}" aria-label="Dari tanggal">
         <span>–</span>
         <input type="date" name="sampai" value="{{ $sampai->toDateString() }}" aria-label="Sampai tanggal">
     </div>
 
-    <div class="lp-presets">
+    <div class="lp-presets v3-lp-presets">
         <button type="button" data-preset="30">30 Hari</button>
         <button type="button" data-preset="bulan">Bulan Ini</button>
-        <button type="button" data-preset="tahun">Tahun Ini</button>
+        <button type="button" data-preset="tahun" class="active">Tahun Ini</button>
     </div>
 
-    <select name="kategori" class="lp-select" onchange="this.form.submit()">
+    <select name="kategori" class="lp-select v3-p-select" onchange="this.form.submit()">
         <option value="">Semua Kategori</option>
         @foreach ($kategori as $k)
             <option value="{{ $k }}" @selected(request('kategori') === $k)>{{ $k }}</option>
         @endforeach
     </select>
 
-    <button type="submit" class="lp-btn soft">Terapkan</button>
+    <button type="submit" class="btn-o v3-btn-o">Terapkan</button>
 
     <div class="lp-export">
-        <button type="button" class="lp-btn pdf" data-soon="Export PDF aktif setelah data transaksi terhubung."><x-admin.icon name="file" :size="14" /> Export PDF</button>
-        <button type="button" class="lp-btn xls" data-soon="Export Excel aktif setelah data transaksi terhubung."><x-admin.icon name="grid" :size="14" /> Export Excel</button>
+        <button type="button" class="lp-btn pdf v3-btn-pdf" data-soon="Export PDF aktif setelah modul cetak terhubung.">Export PDF</button>
+        <button type="button" class="lp-btn xls v3-btn-xls" data-soon="Export Excel aktif setelah modul cetak terhubung.">Export Excel</button>
     </div>
 </form>
 
-<div class="lp-period">
-    <span>Periode laporan: <strong>{{ $dari->locale('id')->translatedFormat('d M Y') }} – {{ $sampai->locale('id')->translatedFormat('d M Y') }}</strong></span>
-    <label class="lp-demo">
-        <span>Pratinjau data contoh</span>
-        <span class="switch"><input type="checkbox" id="lp-demo"><span class="slider"></span></span>
-    </label>
-</div>
-
 {{-- ============ GRAFIK ============ --}}
 <section class="lp-grid">
-    <div class="card lp-card">
+    <div class="card v3-card lp-card">
         <div class="lp-card-head">
-            <h2 class="lp-title">Pertumbuhan Pendapatan &amp; Transaksi ({{ $sampai->year }})</h2>
-            <div class="lp-legends">
-                <button type="button" class="lp-leg" data-series="pendapatan"><i style="background:#3b6df0"></i> Pendapatan</button>
-                <button type="button" class="lp-leg" data-series="transaksi"><i style="background:#22b573"></i> Transaksi</button>
+            <h2 class="card-title lp-title">Pertumbuhan Pendapatan &amp; Transaksi ({{ $sampai->year }})</h2>
+            <div class="lp-legends v3-lp-legends">
+                <button type="button" class="lp-leg" data-series="pendapatan"><i style="background:#38bdf8"></i> Pendapatan</button>
+                <button type="button" class="lp-leg" data-series="transaksi"><i style="background:#8b5cf6"></i> Transaksi</button>
             </div>
         </div>
-        <div class="lp-chart" id="lp-line">
+        <div class="lp-chart v3-lp-chart" id="lp-line">
             <div class="lp-empty" id="lp-line-empty">
                 <span class="ic"><x-admin.icon name="chart" :size="20" /></span>
                 <strong>Belum ada data transaksi</strong>
@@ -93,20 +90,20 @@
         </div>
     </div>
 
-    <div class="card lp-card">
+    <div class="card v3-card lp-card">
         <div class="lp-card-head">
-            <h2 class="lp-title">Distribusi Penjualan per Kategori</h2>
+            <h2 class="card-title lp-title">Distribusi Penjualan per Kategori</h2>
         </div>
-        <div class="lp-donut" id="lp-donut"></div>
-        <ul class="lp-dl" id="lp-dl"></ul>
+        <div class="lp-donut v3-lp-donut" id="lp-donut"></div>
+        <ul class="lp-dl v3-lp-dl" id="lp-dl"></ul>
     </div>
 </section>
 
 {{-- ============ REKAP VENDOR ============ --}}
-<section class="card lp-card">
+<section class="card v3-card lp-card">
     <div class="lp-card-head">
-        <h2 class="lp-title">Rekapitulasi Performa Vendor</h2>
-        <span class="lp-note">Angka performa terisi setelah data penjualan terhubung</span>
+        <h2 class="card-title lp-title">Rekapitulasi Performa Vendor</h2>
+        <span class="lp-note">Periode {{ $dari->locale('id')->translatedFormat('d M Y') }} – {{ $sampai->locale('id')->translatedFormat('d M Y') }}</span>
     </div>
 
     <table class="table lp-table">
@@ -126,20 +123,24 @@
                 <tr>
                     <td>
                         <div class="lp-vendor">
-                            <span class="lp-av">{{ strtoupper(mb_substr($v->nama, 0, 1)) }}</span>
+                            <span class="lp-av {{ $avColors[$loop->index % count($avColors)] }}">
+                                {{ strtoupper(mb_substr($v->nama, 0, 1)) }}
+                            </span>
                             <div>
                                 <strong>{{ $v->nama }}</strong>
-                                <span class="sub">{{ $v->wilayah }}</span>
+                                @if ($v->wilayah && $v->wilayah !== '-')
+                                    <span class="sub">{{ $v->wilayah }}</span>
+                                @endif
                             </div>
                         </div>
                     </td>
                     <td>{{ number_format($v->produk, 0, ',', '.') }}</td>
                     <td>{{ number_format($v->pesanan, 0, ',', '.') }}</td>
-                    <td>Rp {{ number_format($v->omzet, 0, ',', '.') }}</td>
+                    <td class="td-price">Rp {{ number_format($v->omzet, 0, ',', '.') }}</td>
                     <td>
-                        <div class="lp-bar"><span><i style="width: {{ $kontribusi }}%"></i></span><b>{{ $kontribusi }}%</b></div>
+                        <div class="lp-bar v3-lp-bar"><span><i style="width: {{ $kontribusi }}%"></i></span><b>{{ $kontribusi }}%</b></div>
                     </td>
-                    <td><span class="pill s-{{ $v->status }}">{{ ucfirst($v->status) }}</span></td>
+                    <td><span class="pill s-{{ $v->status }}"><i class="st-dot"></i>{{ ucfirst($v->status) }}</span></td>
                 </tr>
             @empty
                 <tr><td colspan="6" class="empty">Belum ada vendor aktif. Vendor muncul di sini setelah toko disetujui di Kelola Toko.</td></tr>
@@ -147,29 +148,23 @@
         </tbody>
     </table>
 
-    <div class="lp-foot">
+    <div class="lp-foot v3-p-foot">
         <span>Menampilkan {{ $vendor->count() }} dari {{ $vendor->total() }} vendor aktif</span>
         {{ $vendor->links('pagination::bootstrap-4') }}
     </div>
 </section>
 
-<div class="k-toast" id="lp-toast"></div>
+<div class="k-toast v3-toast" id="lp-toast"></div>
 
 <script>
 (function () {
     const bulan = @json($grafik['bulan']);
     const real = { pendapatan: @json($grafik['pendapatan']), transaksi: @json($grafik['transaksi']) };
     const realDist = @json($distribusi);
-    const demo = {
-        pendapatan: [8, 14, 11, 22, 31, 24, 35, 41, 38, 52, 47, 63].map(v => v * 1000000),
-        transaksi:  [12, 20, 17, 29, 38, 31, 44, 52, 47, 60, 55, 71],
-        dist:       [48e6, 27e6, 15e6, 10e6]
-    };
-    const warna = ['#3b6df0', '#f0605a', '#8b5cf6', '#f5a524', '#22b573', '#06b6d4'];
-    const state = { demo: false, show: { pendapatan: true, transaksi: true } };
+    const warna = ['#6366f1', '#ec4899', '#38bdf8', '#f59e0b', '#10b981', '#a855f7'];
+    const state = { show: { pendapatan: true, transaksi: true } };
     const NS = 'http://www.w3.org/2000/svg';
 
-    /* ---------- helper ---------- */
     const rp = v => v >= 1e9 ? (v / 1e9).toFixed(1).replace('.0', '') + ' M'
                  : v >= 1e6 ? Math.round(v / 1e6) + ' jt'
                  : v >= 1e3 ? Math.round(v / 1e3) + ' rb' : String(Math.round(v));
@@ -199,41 +194,40 @@
         const old = wrap.querySelector('svg');
         if (old) old.remove();
 
-        const src = state.demo ? demo : real;
-        const kosong = !state.demo && src.pendapatan.every(v => v === 0) && src.transaksi.every(v => v === 0);
+        const kosong = real.pendapatan.every(v => v === 0) && real.transaksi.every(v => v === 0);
         emptyBox.classList.toggle('show', kosong);
 
         const W = wrap.clientWidth || 600, H = wrap.clientHeight || 270;
         const m = { l: 46, r: 40, t: 14, b: 28 };
         const iw = W - m.l - m.r, ih = H - m.t - m.b, n = bulan.length;
-        const maxP = nice(Math.max.apply(null, src.pendapatan), 100e6);
-        const maxT = nice(Math.max.apply(null, src.transaksi), 100);
+        const maxP = nice(Math.max.apply(null, real.pendapatan), 100e6);
+        const maxT = nice(Math.max.apply(null, real.transaksi), 100);
         const X = i => m.l + i * iw / (n - 1);
-        const ptsP = src.pendapatan.map((v, i) => [X(i), m.t + ih - v / maxP * ih]);
-        const ptsT = src.transaksi.map((v, i) => [X(i), m.t + ih - v / maxT * ih]);
+        const ptsP = real.pendapatan.map((v, i) => [X(i), m.t + ih - v / maxP * ih]);
+        const ptsT = real.transaksi.map((v, i) => [X(i), m.t + ih - v / maxT * ih]);
 
         let s = '<defs>' +
-            '<linearGradient id="gP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b6df0" stop-opacity=".35"/><stop offset="1" stop-color="#3b6df0" stop-opacity="0"/></linearGradient>' +
-            '<linearGradient id="gT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22b573" stop-opacity=".3"/><stop offset="1" stop-color="#22b573" stop-opacity="0"/></linearGradient></defs>';
+            '<linearGradient id="gP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf8" stop-opacity=".45"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></linearGradient>' +
+            '<linearGradient id="gT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b5cf6" stop-opacity=".4"/><stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/></linearGradient></defs>';
 
         for (let g = 0; g <= 4; g++) {
             const y = m.t + ih - g * ih / 4;
-            s += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + y + '" y2="' + y + '" stroke="#e8ebf3" stroke-dasharray="' + (g ? '3 4' : '0') + '"/>' +
+            s += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + y + '" y2="' + y + '" stroke="rgba(255,255,255,0.07)" stroke-dasharray="' + (g ? '3 4' : '0') + '"/>' +
                  '<text x="' + (m.l - 8) + '" y="' + (y + 3.5) + '" text-anchor="end">' + rp(maxP * g / 4) + '</text>' +
                  '<text x="' + (W - m.r + 8) + '" y="' + (y + 3.5) + '">' + Math.round(maxT * g / 4) + '</text>';
         }
         bulan.forEach((b, i) => { s += '<text x="' + X(i) + '" y="' + (H - 8) + '" text-anchor="middle">' + b + '</text>'; });
 
-        [['transaksi', ptsT, '#22b573', 'gT'], ['pendapatan', ptsP, '#3b6df0', 'gP']].forEach(function (c) {
+        [['transaksi', ptsT, '#8b5cf6', 'gT'], ['pendapatan', ptsP, '#38bdf8', 'gP']].forEach(function (c) {
             if (!state.show[c[0]]) return;
             const d = smooth(c[1]);
             s += '<path class="lp-area" d="' + d + ' L' + c[1][n - 1][0] + ',' + (m.t + ih) + ' L' + c[1][0][0] + ',' + (m.t + ih) + ' Z" fill="url(#' + c[3] + ')"/>' +
                  '<path class="lp-linepath" pathLength="1" d="' + d + '" fill="none" stroke="' + c[2] + '" stroke-width="2.6" stroke-linecap="round"/>';
         });
 
-        s += '<line id="hv" y1="' + m.t + '" y2="' + (m.t + ih) + '" stroke="#9aa3b8" stroke-dasharray="3 3" opacity="0"/>' +
-             '<circle id="hp" r="4.5" fill="#fff" stroke="#3b6df0" stroke-width="2.5" opacity="0"/>' +
-             '<circle id="ht" r="4.5" fill="#fff" stroke="#22b573" stroke-width="2.5" opacity="0"/>' +
+        s += '<line id="hv" y1="' + m.t + '" y2="' + (m.t + ih) + '" stroke="rgba(255,255,255,0.25)" stroke-dasharray="3 3" opacity="0"/>' +
+             '<circle id="hp" r="4.5" fill="#191d36" stroke="#38bdf8" stroke-width="2.5" opacity="0"/>' +
+             '<circle id="ht" r="4.5" fill="#191d36" stroke="#8b5cf6" stroke-width="2.5" opacity="0"/>' +
              '<rect id="hr" x="' + m.l + '" y="' + m.t + '" width="' + iw + '" height="' + ih + '" fill="transparent"/>';
 
         const svg = document.createElementNS(NS, 'svg');
@@ -250,8 +244,8 @@
             hp.setAttribute('cx', X(i)); hp.setAttribute('cy', ptsP[i][1]); hp.setAttribute('opacity', state.show.pendapatan ? 1 : 0);
             ht.setAttribute('cx', X(i)); ht.setAttribute('cy', ptsT[i][1]); ht.setAttribute('opacity', state.show.transaksi ? 1 : 0);
             tip.innerHTML = '<b>' + bulan[i] + '</b>' +
-                (state.show.pendapatan ? '<br><span style="color:#9db8ff">●</span> ' + rpFull(src.pendapatan[i]) : '') +
-                (state.show.transaksi ? '<br><span style="color:#7be3b0">●</span> ' + src.transaksi[i] + ' transaksi' : '');
+                (state.show.pendapatan ? '<br><span style="color:#38bdf8">●</span> ' + rpFull(real.pendapatan[i]) : '') +
+                (state.show.transaksi ? '<br><span style="color:#a78bfa">●</span> ' + real.transaksi[i] + ' transaksi' : '');
             tip.style.left = X(i) + 'px';
             tip.style.top = Math.min(ptsP[i][1], ptsT[i][1]) + 'px';
             tip.style.opacity = 1;
@@ -264,7 +258,7 @@
     const dl = document.getElementById('lp-dl');
 
     function renderDonut() {
-        const items = realDist.map((d, i) => ({ k: d.kategori, v: state.demo ? (demo.dist[i] || 0) : d.nilai, c: warna[i % warna.length] }));
+        const items = realDist.map((d, i) => ({ k: d.kategori, v: d.nilai, c: warna[i % warna.length] }));
         const total = items.reduce((a, b) => a + b.v, 0);
         const R = 44, C = 2 * Math.PI * R;
         let off = 0, segs = '';
@@ -278,7 +272,7 @@
             off += len;
         });
         donut.innerHTML =
-            '<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="' + R + '" fill="none" stroke="#eef1f6" stroke-width="15"/>' + segs + '</svg>' +
+            '<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="' + R + '" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="15"/>' + segs + '</svg>' +
             '<div class="lp-donut-c"><b id="dc-a">' + (total ? rp(total) : '0') + '</b><span id="dc-b">' + (total ? 'Total penjualan' : 'Belum ada data') + '</span></div>';
 
         requestAnimationFrame(function () {
@@ -303,8 +297,6 @@
 
     function renderAll() { renderLine(); renderDonut(); }
 
-    /* ---------- kontrol ---------- */
-    document.getElementById('lp-demo').addEventListener('change', function (e) { state.demo = e.target.checked; renderAll(); });
     document.querySelectorAll('[data-series]').forEach(function (b) {
         b.addEventListener('click', function () {
             const k = b.dataset.series;

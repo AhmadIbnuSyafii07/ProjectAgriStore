@@ -8,6 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/admin-v3.css') }}">
 </head>
 <body>
 <div class="app">
@@ -17,14 +18,6 @@
         <div class="brand">
             <span class="brand-mark">SS</span>
             <span class="brand-name">SawitSupply</span>
-        </div>
-
-        <div class="user-card">
-            <span class="avatar">A</span>
-            <div>
-                <strong>Ahmad Ibnu Syafii</strong>
-                <small>admin@sawitsupply.com</small>
-            </div>
         </div>
 
         @php
@@ -37,36 +30,58 @@
                 ['admin.konfigurasi', 'Konfigurasi Sistem', 'sliders'],
                 ['admin.laporan', 'Laporan Global', 'file'],
             ];
+            $menungguToko = \Illuminate\Support\Facades\Schema::hasTable('toko')
+                ? \App\Models\Toko::where('status', 'menunggu')->count()
+                : 0;
         @endphp
 
         <nav class="menu">
             @foreach ($menu as [$route, $label, $icon])
                 <a href="{{ route($route) }}" class="{{ request()->routeIs($route) ? 'active' : '' }}">
                     <x-admin.icon :name="$icon" :size="17" /> {{ $label }}
-                        @if ($route === 'admin.toko' && ($menunggu = \App\Models\Toko::where('status', 'menunggu')->count()) > 0)
-                            <span class="menu-badge">{{ $menunggu }}</span>
-                        @endif
+                    @if ($route === 'admin.toko' && $menungguToko > 0)
+                        <span class="menu-badge">{{ $menungguToko }}</span>
+                    @endif
                 </a>
             @endforeach
         </nav>
 
-        <form method="POST" action="{{ route('logout') }}" class="logout">
-            @csrf
-            <button type="submit"><x-admin.icon name="logout" :size="17" /> Log Out</button>
-        </form>
+        {{-- PROFIL & LOGOUT DI BAWAH SIDEBAR (Sesuai Desain V3) --}}
+        <div class="sidebar-bottom">
+            <div class="user-card">
+                <span class="avatar">{{ strtoupper(mb_substr(auth()->user()->name ?? 'A', 0, 1)) }}</span>
+                <div>
+                    <strong>{{ auth()->user()->name ?? 'Ahmad Ibnu Syafii' }}</strong>
+                    <small>{{ auth()->user()->email ?? 'admin@sawitsupply.com' }}</small>
+                </div>
+            </div>
+
+            <form method="POST" action="{{ route('logout') }}" class="logout">
+                @csrf
+                <button type="submit"><x-admin.icon name="logout" :size="17" /> Log Out</button>
+            </form>
+        </div>
     </aside>
 
     {{-- KONTEN --}}
     <div class="main">
-        <header class="topbar">
-            <strong class="crumb">@yield('breadcrumb', 'Dashboard Super Admin / Ringkasan')</strong>
+        <header class="topbar v3-topbar">
+            <div class="v3-head-title">
+                <h1 class="v3-page-title">@yield('page_title', View::getSection('title', 'Dashboard Super Admin'))</h1>
+                <p class="v3-page-sub">@yield('subtitle', 'Ringkasan aktivitas platform SawitSupply hari ini.')</p>
+            </div>
+
             <div class="topbar-right">
+                <span class="v3-date">
+                    <x-admin.icon name="calendar" :size="14" />
+                    {{ now()->locale('id')->translatedFormat('l, j M Y') }}
+                </span>
                 <div class="search">
-                    <input type="text" placeholder="Search...">
-                    <button type="button" aria-label="Cari"><x-admin.icon name="search" :size="16" /></button>
+                    <button type="button" aria-label="Cari"><x-admin.icon name="search" :size="15" /></button>
+                    <input type="text" placeholder="Cari apa saja...">
                 </div>
-                <span class="bell"><x-admin.icon name="bell" :size="19" /><i>1</i></span>
-                <span class="profile"><i>A</i> Admin</span>
+                <span class="bell"><x-admin.icon name="bell" :size="18" /><i>{{ $menungguToko > 0 ? $menungguToko : 1 }}</i></span>
+                <span class="profile"><i>{{ strtoupper(mb_substr(auth()->user()->name ?? 'A', 0, 1)) }}</i></span>
             </div>
         </header>
 

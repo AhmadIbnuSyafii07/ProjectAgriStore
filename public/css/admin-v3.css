@@ -1,0 +1,1353 @@
+/* =========================================================
+   SAWITSUPPLY ADMIN MODERN V3 — DARK GLASSMORPHISM (TAHAP 1)
+   ========================================================= */
+:root {
+    --bg: #0f1225;
+    --bg-gradient: radial-gradient(circle at 75% 15%, #231942 0%, #14172e 45%, #0b0e1e 100%);
+    --card: rgba(25, 29, 54, 0.72);
+    --card-solid: #191d36;
+    --border: rgba(255, 255, 255, 0.08);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --blue: #6366f1;
+    --blue-dark: #4f46e5;
+    --shadow: 0 12px 32px rgba(5, 8, 20, 0.45);
+}
+
+body {
+    background: var(--bg-gradient);
+    background-attachment: fixed;
+    color: var(--text);
+}
+
+/* ---------- Sidebar Gelap Glass ---------- */
+.sidebar {
+    width: 245px;
+    background: rgba(16, 19, 38, 0.92);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-right: 1px solid var(--border);
+    padding: 22px 14px;
+}
+
+.brand {
+    padding: 0 8px 22px;
+    gap: 11px;
+}
+
+.brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #38bdf8, #818cf8);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 4px 14px rgba(56, 189, 248, 0.35);
+}
+
+.brand-name {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+}
+
+.menu {
+    gap: 5px;
+}
+
+.menu a {
+    color: #94a3b8;
+    padding: 10px 14px;
+    border-radius: 11px;
+    font-weight: 500;
+    transition: all 0.18s ease;
+}
+
+.menu a:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+}
+
+.menu a.active {
+    background: linear-gradient(90deg, rgba(99, 102, 241, 0.42), rgba(139, 92, 246, 0.25));
+    border: 1px solid rgba(129, 140, 248, 0.35);
+    color: #ffffff;
+    box-shadow: 0 4px 16px rgba(99, 102, 241, 0.22);
+}
+
+.menu a.active svg {
+    color: #a5b4fc;
+}
+
+/* Profil & Logout di Bawah Sidebar */
+.sidebar-bottom {
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.sidebar-bottom .user-card {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 11px;
+    margin-bottom: 0;
+}
+
+.sidebar-bottom .avatar {
+    background: linear-gradient(135deg, #38bdf8, #8b5cf6);
+}
+
+.sidebar-bottom .logout button {
+    color: #94a3b8;
+    padding: 9px 12px;
+    border-radius: 10px;
+}
+
+.sidebar-bottom .logout button:hover {
+    background: rgba(239, 68, 68, 0.14);
+    color: #fca5a5;
+}
+
+/* ---------- Topbar Transparent Dark ---------- */
+.topbar.v3-topbar {
+    background: transparent;
+    border-bottom: 0;
+    padding: 22px 28px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.v3-page-title {
+    font-size: 23px;
+    font-weight: 700;
+    color: #ffffff;
+    letter-spacing: -0.4px;
+}
+
+.v3-page-sub {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-top: 3px;
+}
+
+.v3-date {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #cbd5e1;
+    background: rgba(30, 35, 66, 0.78);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 11px;
+    backdrop-filter: blur(10px);
+}
+
+.v3-topbar .search {
+    background: rgba(30, 35, 66, 0.78);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 0 10px;
+    align-items: center;
+}
+
+.v3-topbar .search button {
+    background: transparent;
+    color: #94a3b8;
+    width: 26px;
+    height: 34px;
+    border-radius: 0;
+}
+
+.v3-topbar .search button:hover {
+    background: transparent;
+    color: #fff;
+}
+
+.v3-topbar .search input {
+    background: transparent;
+    border: 0;
+    color: #f1f5f9;
+    width: 185px;
+    padding: 8px 6px;
+}
+
+.v3-topbar .search input::placeholder {
+    color: #64748b;
+}
+
+.v3-topbar .bell {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    background: rgba(30, 35, 66, 0.78);
+    border: 1px solid var(--border);
+    color: #cbd5e1;
+}
+
+.v3-topbar .bell i {
+    top: -4px;
+    right: -4px;
+    background: #ef4444;
+    width: 15px;
+    height: 15px;
+    font-weight: 700;
+}
+
+.v3-topbar .profile {
+    background: transparent;
+    padding: 0;
+}
+
+.v3-topbar .profile i {
+    width: 34px;
+    height: 34px;
+    font-size: 13px;
+    font-weight: 600;
+    background: linear-gradient(135deg, #38bdf8, #a855f7);
+    box-shadow: 0 4px 12px rgba(168, 85, 247, 0.35);
+}
+
+/* ---------- 4 Kartu KPI Gradasi + Sparkline ---------- */
+.stats.v3-stats {
+    gap: 18px;
+    margin-bottom: 20px;
+}
+
+.stat.v3-stat {
+    border-radius: 16px;
+    padding: 18px 20px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 10px 26px rgba(5, 8, 22, 0.35);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.stat.v3-stat:hover {
+    transform: translateY(-3px);
+}
+
+.stat.v3-stat.cyan   { background: linear-gradient(135deg, #0ea5e9 0%, #3b82f6 100%); }
+.stat.v3-stat.green  { background: linear-gradient(135deg, #10b981 0%, #22c55e 100%); }
+.stat.v3-stat.blue   { background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%); }
+.stat.v3-stat.orange { background: linear-gradient(135deg, #f97316 0%, #f59e0b 100%); }
+
+.stat.v3-stat .stat-icon {
+    background: rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(6px);
+    border-radius: 10px;
+}
+
+.stat.v3-stat .stat-value {
+    font-size: 30px;
+    font-weight: 700;
+    margin: 4px 0;
+}
+
+.stat.v3-stat .stat-meta span {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.9);
+}
+
+/* ---------- Kartu Glassmorphism (Tabel & Grafik) ---------- */
+.card, .card.v3-card {
+    background: var(--card);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 20px 22px;
+    box-shadow: var(--shadow);
+    color: var(--text);
+}
+
+.card-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.table th {
+    background: rgba(255, 255, 255, 0.04);
+    color: #94a3b8;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 11px 12px;
+    border-bottom: 1px solid var(--border);
+}
+
+.table td {
+    padding: 13px 12px;
+    font-size: 12.5px;
+    color: #e2e8f0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.table.compact td {
+    font-size: 11.5px;
+    padding: 11px 9px;
+}
+
+.inv-code {
+    color: #cbd5e1;
+    font-weight: 500;
+}
+
+.td-price {
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.empty, .chart-empty {
+    color: #64748b !important;
+    border-bottom-color: rgba(255, 255, 255, 0.06);
+}
+
+/* Tag Status Glass */
+.tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 10.5px;
+    font-weight: 600;
+}
+
+.tag .st-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    display: inline-block;
+}
+
+.tag.completed, .tag.paid {
+    background: rgba(16, 185, 129, 0.16);
+    color: #34d399;
+    border: 1px solid rgba(52, 211, 153, 0.28);
+}
+
+.tag.shipped {
+    background: rgba(59, 130, 246, 0.18);
+    color: #60a5fa;
+    border: 1px solid rgba(96, 165, 250, 0.28);
+}
+
+.tag.processing {
+    background: rgba(245, 158, 11, 0.18);
+    color: #fbbf24;
+    border: 1px solid rgba(251, 191, 36, 0.28);
+}
+
+.tag.pending {
+    background: rgba(249, 115, 22, 0.18);
+    color: #fb923c;
+    border: 1px solid rgba(251, 146, 60, 0.28);
+}
+
+.tag.cancelled {
+    background: rgba(148, 163, 184, 0.16);
+    color: #cbd5e1;
+}
+
+.area-chart {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.months {
+    color: #64748b;
+    font-size: 10.5px;
+}
+
+.footer {
+    color: #64748b;
+    padding: 16px;
+}
+
+.inline-form {
+    display: inline-block;
+    margin: 0 2px;
+}
+
+/* =========================================================
+   TAHAP 2: KELOLA TOKO / VERIFIKASI VENDOR (DARK V3)
+   ========================================================= */
+.toko-page.v3-toko-page {
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: 20px;
+}
+
+.alert.success {
+    background: rgba(16, 185, 129, 0.16);
+    color: #34d399;
+    border: 1px solid rgba(52, 211, 153, 0.3);
+    border-radius: 12px;
+}
+
+/* 4 Kartu KPI Gradasi Kelola Toko */
+.mini-stats.v3-toko-stats {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 18px;
+}
+
+.mini-stat.v3-toko-stat {
+    border-radius: 16px;
+    padding: 15px 16px 13px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 10px 24px rgba(5, 8, 22, 0.32);
+    transition: transform 0.2s ease;
+}
+
+.mini-stat.v3-toko-stat:hover {
+    transform: translateY(-2px);
+}
+
+.mini-stat.v3-toko-stat.c-total    { background: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%); }
+.mini-stat.v3-toko-stat.c-aktif    { background: linear-gradient(135deg, #10b981 0%, #34d399 100%); }
+.mini-stat.v3-toko-stat.c-menunggu { background: linear-gradient(135deg, #ea580c 0%, #fbbf24 100%); }
+.mini-stat.v3-toko-stat.c-ditolak  { background: linear-gradient(135deg, #e11d48 0%, #fb7185 100%); }
+
+.v3-ts-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    width: 100%;
+}
+
+.mini-stat.v3-toko-stat small {
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.35;
+}
+
+.mini-stat.v3-toko-stat .mini-icon {
+    background: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+    border-radius: 8px;
+    width: 28px;
+    height: 28px;
+}
+
+.v3-ts-bot {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 8px;
+    width: 100%;
+}
+
+.mini-stat.v3-toko-stat strong {
+    font-size: 26px;
+    font-weight: 700;
+    color: #ffffff;
+    margin-top: 0;
+    line-height: 1;
+}
+
+.v3-ts-spark {
+    width: 74px;
+    height: 28px;
+}
+
+/* Filter, Tombol & Tabel Kelola Toko */
+.btn.add.v3-btn-add {
+    background: linear-gradient(135deg, #10b981, #22c55e);
+    border-radius: 9px;
+    padding: 7px 13px;
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.28);
+}
+
+.filters.v3-filters {
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.filters.v3-filters input,
+.filters.v3-filters select {
+    background: rgba(15, 18, 37, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #f1f5f9;
+    border-radius: 9px;
+    padding: 8px 12px;
+}
+
+.filters.v3-filters input::placeholder {
+    color: #64748b;
+}
+
+.filters.v3-filters select option {
+    background: #191d36;
+    color: #f1f5f9;
+}
+
+.tbl-toko strong {
+    color: #ffffff;
+}
+
+.tbl-toko .sub {
+    color: #94a3b8;
+}
+
+/* Pill Status Dark Glass */
+.pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 7px;
+    font-size: 10.5px;
+    font-weight: 600;
+}
+
+.pill .st-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.pill.s-aktif {
+    background: rgba(16, 185, 129, 0.18);
+    color: #34d399;
+    border: 1px solid rgba(52, 211, 153, 0.3);
+}
+
+.pill.s-menunggu, .pill.pending {
+    background: rgba(245, 158, 11, 0.18);
+    color: #fbbf24;
+    border: 1px solid rgba(251, 191, 36, 0.3);
+}
+
+.pill.s-ditolak {
+    background: rgba(239, 68, 68, 0.18);
+    color: #f87171;
+    border: 1px solid rgba(248, 113, 113, 0.3);
+}
+
+/* Tombol Aksi Tabel */
+.act .btn {
+    border-radius: 7px;
+    padding: 4px 10px;
+    font-size: 10.5px;
+    font-weight: 600;
+}
+
+.act .btn.detail { background: #2563eb; color: #fff; }
+.act .btn.edit   { background: #f59e0b; color: #fff; }
+.act .btn.delete { background: #ef4444; color: #fff; }
+.act .btn.approve { background: #10b981; color: #fff; }
+.act .btn.tolak  { background: #f97316; color: #fff; }
+
+/* Form Kanan Tambah / Edit Data Toko */
+.v3-field label {
+    color: #cbd5e1;
+    font-size: 11.5px;
+    margin-bottom: 6px;
+}
+
+.v3-field input,
+.v3-field select {
+    background: rgba(15, 18, 37, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #f1f5f9;
+    border-radius: 9px;
+    padding: 9px 11px;
+}
+
+.v3-field input::placeholder {
+    color: #64748b;
+}
+
+.v3-field select option {
+    background: #191d36;
+    color: #f1f5f9;
+}
+
+.btn.save.v3-btn-save {
+    background: linear-gradient(135deg, #10b981, #22c55e);
+    border-radius: 10px;
+    padding: 10px;
+    font-weight: 600;
+    margin-top: 6px;
+    box-shadow: 0 6px 16px rgba(16, 185, 129, 0.28);
+}
+
+/* Dialog Modal Detail Gelap */
+.detail-dialog.v3-dialog {
+    background: #191d36;
+    color: #f1f5f9;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 16px;
+}
+
+.detail-dialog.v3-dialog dt { color: #94a3b8; }
+.detail-dialog.v3-dialog dd { color: #ffffff; }
+
+/* Pagination Gelap */
+.page-link {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.1);
+    color: #cbd5e1;
+}
+
+@media (max-width: 1100px) {
+    .toko-page.v3-toko-page { grid-template-columns: 1fr; }
+    .mini-stats.v3-toko-stats { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* =========================================================
+   TAHAP 3: KELOLA PRODUK (DARK GLASSMORPHISM V3)
+   ========================================================= */
+.p-stats.v3-p-stats {
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.p-stat.v3-p-stat {
+    border-radius: 16px;
+    padding: 16px 18px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 10px 24px rgba(5, 8, 22, 0.32);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform 0.2s ease;
+}
+
+.p-stat.v3-p-stat:hover {
+    transform: translateY(-2px);
+}
+
+.p-stat.v3-p-stat.ps-total   { background: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%); }
+.p-stat.v3-p-stat.ps-aktif   { background: linear-gradient(135deg, #10b981 0%, #34d399 100%); }
+.p-stat.v3-p-stat.ps-menipis { background: linear-gradient(135deg, #ea580c 0%, #fbbf24 100%); }
+.p-stat.v3-p-stat.ps-draft   { background: linear-gradient(135deg, #7c3aed 0%, #c084fc 100%); }
+
+.p-stat.v3-p-stat .p-icon {
+    background: rgba(255, 255, 255, 0.22);
+    border-radius: 9px;
+}
+
+.p-stat.v3-p-stat strong {
+    font-size: 28px;
+    font-weight: 700;
+    margin: 6px 0 4px;
+}
+
+.v3-ps-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 8px;
+}
+
+.v3-ps-foot small {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.v3-ps-spark {
+    width: 78px;
+    height: 28px;
+}
+
+/* Toolbar Pencarian & Filter Produk */
+.p-title {
+    margin-bottom: 0;
+}
+
+.v3-p-search input,
+.v3-p-select {
+    background: rgba(15, 18, 37, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #f1f5f9;
+    border-radius: 9px;
+}
+
+.v3-p-search input::placeholder {
+    color: #64748b;
+}
+
+.v3-p-select option {
+    background: #191d36;
+    color: #f1f5f9;
+}
+
+/* Thumbnail Icon Box & Detail Produk */
+.v3-prod-thumb {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: rgba(99, 102, 241, 0.22);
+    border: 1px solid rgba(129, 140, 248, 0.32);
+    color: #a5b4fc;
+    display: grid;
+    place-items: center;
+}
+
+.tbl-produk strong {
+    color: #ffffff;
+    font-size: 12.5px;
+}
+
+.tbl-produk .sub {
+    color: #94a3b8;
+    font-size: 10.5px;
+}
+
+/* Badge Stok & Status */
+.stok {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.stok .st-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.stok.ok {
+    background: rgba(16, 185, 129, 0.16);
+    color: #34d399;
+    border: 1px solid rgba(52, 211, 153, 0.28);
+}
+
+.stok.low {
+    background: rgba(245, 158, 11, 0.18);
+    color: #fbbf24;
+    border: 1px solid rgba(251, 191, 36, 0.28);
+}
+
+.stok.out {
+    background: rgba(239, 68, 68, 0.18);
+    color: #f87171;
+    border: 1px solid rgba(248, 113, 113, 0.28);
+}
+
+.pill.s-nonaktif {
+    background: rgba(239, 68, 68, 0.16);
+    color: #f87171;
+    border: 1px solid rgba(248, 113, 113, 0.28);
+}
+
+/* Tombol Edit & Hapus di Tabel Produk */
+.v3-p-act {
+    display: inline-flex;
+    gap: 6px;
+}
+
+.v3-btn-edit {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #e2e8f0;
+    padding: 4px 11px;
+    border-radius: 7px;
+    font-size: 11px;
+}
+
+.v3-btn-edit:hover {
+    background: rgba(255, 255, 255, 0.16);
+}
+
+.v3-btn-del {
+    background: linear-gradient(135deg, #e11d48, #fb7185);
+    color: #ffffff;
+    padding: 4px 11px;
+    border-radius: 7px;
+    font-size: 11px;
+}
+
+.v3-p-foot {
+    color: #94a3b8;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    padding-top: 12px;
+}
+
+/* =========================================================
+   TAHAP 4: KELOLA PENGGUNA (DARK GLASSMORPHISM V3)
+   ========================================================= */
+.alert.danger {
+    background: rgba(239, 68, 68, 0.16);
+    color: #f87171;
+    border: 1px solid rgba(248, 113, 113, 0.3);
+    border-radius: 12px;
+}
+
+/* 4 Kartu KPI Gradasi Kelola Pengguna */
+.p-stat.v3-p-stat.us-total { background: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%); }
+.p-stat.v3-p-stat.us-aktif { background: linear-gradient(135deg, #10b981 0%, #34d399 100%); }
+.p-stat.v3-p-stat.us-baru  { background: linear-gradient(135deg, #ea580c 0%, #fbbf24 100%); }
+.p-stat.v3-p-stat.us-tahan { background: linear-gradient(135deg, #e11d48 0%, #fb7185 100%); }
+
+/* Avatar Bulat Warna-warni per Pengguna */
+.avatar-sm.initial {
+    width: 34px;
+    height: 34px;
+    font-size: 13px;
+    font-weight: 700;
+}
+.avatar-sm.initial.av-1 { background: linear-gradient(135deg, #f97316, #fb923c); }
+.avatar-sm.initial.av-2 { background: linear-gradient(135deg, #38bdf8, #3b82f6); }
+.avatar-sm.initial.av-3 { background: linear-gradient(135deg, #a855f7, #ec4899); }
+.avatar-sm.initial.av-4 { background: linear-gradient(135deg, #14b8a6, #22c55e); }
+.avatar-sm.initial.av-5 { background: linear-gradient(135deg, #6366f1, #8b5cf6); }
+
+/* Pill Status Ditangguhkan */
+.pill.s-ditangguhkan {
+    background: rgba(239, 68, 68, 0.16);
+    color: #f87171;
+    border: 1px solid rgba(248, 113, 113, 0.3);
+}
+
+/* Tombol Aksi Tabel Pengguna */
+.v3-u-act {
+    gap: 6px;
+}
+
+.v3-btn-active {
+    background: linear-gradient(135deg, #10b981, #22c55e);
+    color: #ffffff;
+    padding: 4px 11px;
+    border-radius: 7px;
+    font-size: 11px;
+}
+
+.v3-btn-cancel {
+    width: 100%;
+    margin-top: 8px;
+    padding: 9px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.06);
+    color: #cbd5e1;
+    font: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+}
+
+.v3-btn-cancel:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+/* =========================================================
+   TAHAP 5: KELOLA TRANSAKSI (DARK GLASSMORPHISM V3)
+   ========================================================= */
+.p-stat.v3-p-stat.ts-vol  { background: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%); }
+.p-stat.v3-p-stat.ts-wait { background: linear-gradient(135deg, #10b981 0%, #34d399 100%); }
+.p-stat.v3-p-stat.ts-ship { background: linear-gradient(135deg, #ea580c 0%, #fbbf24 100%); }
+.p-stat.v3-p-stat.ts-done { background: linear-gradient(135deg, #e11d48 0%, #fb7185 100%); }
+
+/* Tab Filter Status Transaksi */
+.tx-tabs.v3-tx-tabs {
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.tx-tabs.v3-tx-tabs a {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: #94a3b8;
+    padding: 6px 13px;
+    font-size: 11.5px;
+    font-weight: 500;
+}
+
+.tx-tabs.v3-tx-tabs a:hover {
+    background: rgba(255, 255, 255, 0.09);
+    color: #ffffff;
+}
+
+.tx-tabs.v3-tx-tabs a.on {
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    border-color: rgba(165, 180, 252, 0.4);
+    color: #ffffff;
+    box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+}
+
+.tx-tabs.v3-tx-tabs b {
+    background: rgba(255, 255, 255, 0.1);
+    color: inherit;
+}
+
+.tx-tabs.v3-tx-tabs a.on b {
+    background: rgba(255, 255, 255, 0.24);
+}
+
+.tx-tabs.v3-tx-tabs a.urgent b {
+    background: #f59e0b;
+    color: #111827;
+}
+
+/* Badge Vendor & Status Transaksi */
+.chip.v3-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(59, 130, 246, 0.12);
+    border: 1px solid rgba(96, 165, 250, 0.22);
+    color: #cbd5e1;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 11px;
+}
+
+.chip.v3-chip .st-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #60a5fa;
+}
+
+.st {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.st .st-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.st-selesai {
+    background: rgba(16, 185, 129, 0.16);
+    color: #34d399;
+    border: 1px solid rgba(52, 211, 153, 0.3);
+}
+
+.st-dikirim {
+    background: rgba(99, 102, 241, 0.2);
+    color: #a5b4fc;
+    border: 1px solid rgba(165, 180, 252, 0.32);
+}
+
+.st-diproses {
+    background: rgba(56, 189, 248, 0.16);
+    color: #38bdf8;
+    border: 1px solid rgba(56, 189, 248, 0.3);
+}
+
+.st-menunggu {
+    background: rgba(245, 158, 11, 0.18);
+    color: #fbbf24;
+    border: 1px solid rgba(251, 191, 36, 0.32);
+}
+
+.st-ditolak {
+    background: rgba(239, 68, 68, 0.18);
+    color: #f87171;
+    border: 1px solid rgba(248, 113, 113, 0.3);
+}
+
+.st-belum {
+    background: rgba(148, 163, 184, 0.14);
+    color: #cbd5e1;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+}
+
+.st-batal {
+    background: rgba(100, 116, 139, 0.18);
+    color: #94a3b8;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+/* Tombol Detail & Dropdown Aksi Gelap */
+.btn-o.v3-btn-o {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #e2e8f0;
+    padding: 5px 13px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    font-weight: 500;
+}
+
+.btn-o.v3-btn-o:hover {
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+}
+
+.btn-o.sq.v3-btn-o {
+    padding: 5px 8px;
+}
+
+.tx-menu.v3-tx-menu {
+    background: #191d36;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 16px 36px rgba(5, 8, 22, 0.65);
+}
+
+.tx-menu.v3-tx-menu .tx-act {
+    color: #e2e8f0;
+}
+
+.tx-menu.v3-tx-menu .tx-act:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.tx-menu.v3-tx-menu .tx-act.ok   { color: #34d399; }
+.tx-menu.v3-tx-menu .tx-act.warn { color: #fbbf24; }
+.tx-menu.v3-tx-menu .tx-act.bad  { color: #f87171; }
+
+/* Modal Detail Transaksi Gelap */
+.v3-tx-steps::before {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.v3-tx-steps li {
+    color: #94a3b8;
+}
+
+.v3-tx-steps li i {
+    background: #191d36;
+    border-color: rgba(255, 255, 255, 0.16);
+    color: #cbd5e1;
+}
+
+.v3-tx-steps li.done {
+    color: #ffffff;
+}
+
+.v3-tx-steps li.done i {
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    border-color: transparent;
+}
+
+.v3-tx-cancel {
+    background: rgba(239, 68, 68, 0.16);
+    color: #f87171;
+    border: 1px solid rgba(248, 113, 113, 0.28);
+}
+
+.v3-tx-info dt { color: #94a3b8; }
+.v3-tx-info dd { color: #f1f5f9; }
+.v3-tx-info dd small { color: #94a3b8; }
+
+.v3-tx-sum div { color: #94a3b8; }
+.v3-tx-sum b,
+.v3-tx-sum .total span,
+.v3-tx-sum .total b { color: #ffffff; }
+.v3-tx-sum .total { border-top-color: rgba(255, 255, 255, 0.12); }
+
+.v3-tx-foot {
+    border-top-color: rgba(255, 255, 255, 0.1);
+}
+
+.v3-tx-foot .tx-act {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #e2e8f0;
+    border-radius: 8px;
+}
+
+.v3-tx-foot .tx-act.ok   { color: #34d399; }
+.v3-tx-foot .tx-act.warn { color: #fbbf24; }
+.v3-tx-foot .tx-act.bad  { color: #f87171; }
+
+/* =========================================================
+   TAHAP 6: KONFIGURASI SISTEM (DARK GLASSMORPHISM V3)
+   ========================================================= */
+.p-stat.v3-p-stat.kc-sys          { background: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%); }
+.p-stat.v3-p-stat.kc-sys.is-maint { background: linear-gradient(135deg, #b45309 0%, #f59e0b 100%); }
+.p-stat.v3-p-stat.kc-ver          { background: linear-gradient(135deg, #10b981 0%, #34d399 100%); }
+.p-stat.v3-p-stat.kc-sec          { background: linear-gradient(135deg, #ea580c 0%, #fbbf24 100%); }
+.p-stat.v3-p-stat.kc-mnt          { background: linear-gradient(135deg, #e11d48 0%, #fb7185 100%); }
+
+.kc strong {
+    font-size: 22px;
+    margin-top: 6px;
+}
+
+/* Tab Bar Pill Glass */
+.k-tabs.v3-k-tabs {
+    background: var(--card);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 8px 10px;
+    gap: 8px;
+}
+
+.k-tabs.v3-k-tabs .k-tab {
+    color: #94a3b8;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 999px;
+    padding: 7px 16px;
+    font-size: 12px;
+}
+
+.k-tabs.v3-k-tabs .k-tab:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+}
+
+.k-tabs.v3-k-tabs .k-tab.active {
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    border-color: rgba(165, 180, 252, 0.45);
+    color: #ffffff;
+    box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+}
+
+/* Kartu Konfigurasi Glass + Garis Aksen Atas */
+.k-card.v3-k-card {
+    position: relative;
+    overflow: hidden;
+    background: var(--card);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    color: var(--text);
+}
+
+.k-card.v3-k-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 20px;
+    right: 20px;
+    height: 2px;
+    border-radius: 2px;
+}
+
+.k-card.v3-k-card.v3-accent-cyan::before {
+    background: linear-gradient(90deg, #38bdf8, #818cf8);
+}
+
+.k-card.v3-k-card.v3-accent-pink::before {
+    background: linear-gradient(90deg, #f43f5e, #a855f7);
+}
+
+.k-card.v3-k-card .k-h {
+    color: #ffffff;
+    font-size: 15.5px;
+}
+
+.k-card.v3-k-card .k-sub {
+    color: #94a3b8;
+}
+
+.v3-field textarea {
+    background: rgba(15, 18, 37, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #f1f5f9;
+    border-radius: 9px;
+    padding: 9px 11px;
+}
+
+.v3-field textarea::placeholder {
+    color: #64748b;
+}
+
+.k-affix input {
+    background: rgba(15, 18, 37, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #f1f5f9;
+    border-radius: 9px;
+}
+
+.k-affix em {
+    color: #94a3b8;
+}
+
+/* Row Pengaturan, Preview Logo & Tombol */
+.v3-k-row {
+    border-bottom-color: rgba(255, 255, 255, 0.07);
+}
+
+.v3-k-row .k-txt strong {
+    color: #f1f5f9;
+}
+
+.v3-k-row .k-txt span {
+    color: #94a3b8;
+}
+
+.v3-k-preview {
+    background: rgba(15, 18, 37, 0.55);
+    border-color: rgba(255, 255, 255, 0.14);
+    color: #94a3b8;
+}
+
+.v3-btn-upload {
+    background: linear-gradient(135deg, #2563eb, #38bdf8);
+    color: #ffffff;
+    border-radius: 9px;
+    font-weight: 600;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3);
+}
+
+.v3-btn-ghost {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #e2e8f0;
+}
+
+.v3-btn-ghost:hover {
+    background: rgba(255, 255, 255, 0.14);
+}
+
+.v3-savebar, .v3-toast {
+    background: #191d36;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+/* =========================================================
+   TAHAP 7: LAPORAN GLOBAL (DARK GLASSMORPHISM V3)
+   ========================================================= */
+.p-stat.v3-p-stat.lp-c1 { background: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%); }
+.p-stat.v3-p-stat.lp-c2 { background: linear-gradient(135deg, #10b981 0%, #34d399 100%); }
+.p-stat.v3-p-stat.lp-c3 { background: linear-gradient(135deg, #ea580c 0%, #fbbf24 100%); }
+.p-stat.v3-p-stat.lp-c4 { background: linear-gradient(135deg, #9333ea 0%, #d946ef 100%); }
+
+.v3-lp-terlaris {
+    font-size: 20px !important;
+    line-height: 1.25;
+}
+
+/* Filter Bar Laporan Glass */
+.lp-filter.v3-lp-filter {
+    background: var(--card);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px 16px;
+    margin-bottom: 18px;
+}
+
+.lp-date.v3-lp-date {
+    background: rgba(15, 18, 37, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #cbd5e1;
+    border-radius: 10px;
+}
+
+.lp-date.v3-lp-date input[type="date"] {
+    color: #f1f5f9;
+    color-scheme: dark;
+}
+
+.lp-presets.v3-lp-presets button {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: #94a3b8;
+    border-radius: 999px;
+}
+
+.lp-presets.v3-lp-presets button:hover,
+.lp-presets.v3-lp-presets button.active {
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    border-color: rgba(165, 180, 252, 0.45);
+    color: #ffffff;
+    box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+}
+
+.v3-btn-pdf {
+    background: linear-gradient(135deg, #e11d48, #fb7185) !important;
+    color: #ffffff !important;
+    border-radius: 9px;
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(225, 29, 72, 0.3);
+}
+
+.v3-btn-xls {
+    background: linear-gradient(135deg, #10b981, #22c55e) !important;
+    color: #ffffff !important;
+    border-radius: 9px;
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+}
+
+/* Grafik Garis & Donut Gelap */
+.v3-lp-legends .lp-leg {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.1);
+    color: #cbd5e1;
+}
+
+.v3-lp-chart text {
+    fill: #64748b;
+}
+
+.v3-lp-donut .lp-donut-c b {
+    color: #ffffff;
+}
+
+.v3-lp-donut .lp-donut-c span {
+    color: #94a3b8;
+}
+
+.v3-lp-dl li {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    color: #e2e8f0;
+}
+
+.v3-lp-dl li b {
+    color: #ffffff;
+}
+
+/* Tabel Rekapitulasi Performa Vendor */
+.lp-av.av-1 { background: linear-gradient(135deg, #f97316, #fb923c); }
+.lp-av.av-2 { background: linear-gradient(135deg, #38bdf8, #3b82f6); }
+.lp-av.av-3 { background: linear-gradient(135deg, #a855f7, #ec4899); }
+.lp-av.av-4 { background: linear-gradient(135deg, #14b8a6, #22c55e); }
+.lp-av.av-5 { background: linear-gradient(135deg, #6366f1, #8b5cf6); }
+
+.lp-vendor strong {
+    color: #ffffff;
+}
+
+.lp-vendor .sub {
+    color: #94a3b8;
+}
+
+.v3-lp-bar span {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.v3-lp-bar i {
+    background: linear-gradient(90deg, #38bdf8, #a855f7);
+}
+
+.v3-lp-bar b {
+    color: #e2e8f0;
+}

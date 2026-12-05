@@ -1,29 +1,32 @@
 @extends('layouts.layouts_admin.admin')
 
 @section('title', 'Dashboard')
+@section('page_title', 'Dashboard Super Admin')
+@section('subtitle', 'Ringkasan aktivitas platform SawitSupply hari ini.')
 
 @section('content')
     @if (session('success'))
         <div class="alert success">{{ session('success') }}</div>
     @endif
 
-    {{-- KARTU STATISTIK (terhubung ke database) --}}
-    <section class="stats">
+    {{-- 4 KARTU STATISTIK GRADASI + SPARKLINE (Desain Dark V3) --}}
+    <section class="stats v3-stats">
         @foreach ($stats as $s)
-            <div class="stat {{ $s['color'] }}">
+            <div class="stat v3-stat {{ $s['color'] }}">
                 <div class="stat-head">
                     <span class="stat-title">{{ $s['title'] }}</span>
-                    <span class="stat-icon"><x-admin.icon :name="$s['icon']" :size="18" /></span>
+                    <span class="stat-icon">
+                        <x-admin.icon :name="$s['icon']" :size="16" />
+                    </span>
                 </div>
                 <strong class="stat-value">{{ $s['value'] }}</strong>
                 <div class="stat-foot">
-                    <div>
-                        <span>{{ $s['label'] }}</span>
-                        <span>{{ $s['note'] }}</span>
+                    <div class="stat-meta">
+                        <span>{{ $s['label'] }} · {{ $s['note'] }}</span>
                     </div>
                     <svg viewBox="0 0 100 40" preserveAspectRatio="none" class="spark">
-                        <path d="{{ $s['path']['area'] }}" fill="rgba(255,255,255,.22)"/>
-                        <path d="{{ $s['path']['line'] }}" fill="none" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/>
+                        <path d="{{ $s['path']['area'] }}" fill="rgba(255,255,255,.18)"/>
+                        <path d="{{ $s['path']['line'] }}" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="2.2" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
                     </svg>
                 </div>
             </div>
@@ -31,7 +34,7 @@
     </section>
 
     {{-- TOKO MENUNGGU PERSETUJUAN --}}
-    <section class="card">
+    <section class="card v3-card">
         <div class="table-head">
             <h2 class="card-title">Toko Baru Menunggu Persetujuan (Verifikasi Vendor)</h2>
             @if ($tokoMenunggu > $pendingStores->count())
@@ -72,19 +75,23 @@
 
     {{-- GRAFIK + TRANSAKSI --}}
     <section class="grid-2">
-        <div class="card">
+        <div class="card v3-card">
             <h2 class="card-title">Statistik Transaksi Bulanan ({{ now()->year }})</h2>
             @if ($adaData)
                 <svg viewBox="0 0 400 200" preserveAspectRatio="none" class="area-chart">
                     <defs>
                         <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0" stop-color="#22b8f0"/>
-                            <stop offset=".55" stop-color="#3b82f6"/>
-                            <stop offset="1" stop-color="#a855f7"/>
+                            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.55"/>
+                            <stop offset="50%" stop-color="#7c3aed" stop-opacity="0.35"/>
+                            <stop offset="100%" stop-color="#311042" stop-opacity="0.02"/>
                         </linearGradient>
                     </defs>
+                    {{-- Garis kisi halus --}}
+                    <line x1="0" y1="40" x2="400" y2="40" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+                    <line x1="0" y1="90" x2="400" y2="90" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+                    <line x1="0" y1="140" x2="400" y2="140" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
                     <path d="{{ $chart['area'] }}" fill="url(#areaGrad)"/>
-                    <path d="{{ $chart['line'] }}" fill="none" stroke="#0ea5e9" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+                    <path d="{{ $chart['line'] }}" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
                 </svg>
             @else
                 <div class="chart-empty">Belum ada data transaksi.<br>Grafik terisi otomatis saat pesanan masuk.</div>
@@ -96,7 +103,7 @@
             </div>
         </div>
 
-        <div class="card">
+        <div class="card v3-card">
             <h2 class="card-title">Transaksi Terbaru Global</h2>
             <table class="table compact">
                 <thead>
@@ -105,11 +112,11 @@
                 <tbody>
                     @forelse ($transaksi as $t)
                         <tr>
-                            <td>{{ $t['invoice'] }}</td>
+                            <td class="inv-code">{{ $t['invoice'] }}</td>
                             <td>{{ $t['pembeli'] }}</td>
                             <td>{{ $t['vendor'] }}</td>
-                            <td>{{ $t['total'] }}</td>
-                            <td><span class="tag {{ $t['kelas'] }}">{{ $t['label'] }}</span></td>
+                            <td class="td-price">{{ $t['total'] }}</td>
+                            <td><span class="tag {{ $t['kelas'] }}"><i class="st-dot"></i>{{ $t['label'] }}</span></td>
                         </tr>
                     @empty
                         <tr><td colspan="5" class="empty">Belum ada transaksi.</td></tr>
