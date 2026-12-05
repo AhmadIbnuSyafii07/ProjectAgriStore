@@ -30,10 +30,19 @@
         </div>
         <div class="bz-pfoot">
             <div class="bz-price"><b>Rp {{ number_format($p['harga'], 0, ',', '.') }}</b><small>/ {{ $p['satuan'] }}</small></div>
-            <button type="button" class="bz-cartbtn" aria-label="Tambah ke keranjang"
-                    data-soon="Keranjang aktif setelah modul pesanan dibuat." @disabled($habis)>
-                <x-buyer.icon name="cart" :size="18" />
-            </button>
+            @if (! empty($p['id']))
+                <form method="POST" action="{{ route('buyer.keranjang.tambah', $p['id']) }}" style="margin:0;">
+                    @csrf
+                    <button type="submit" class="bz-cartbtn" aria-label="Tambah ke keranjang" @disabled($habis)>
+                        <x-buyer.icon name="cart" :size="18" />
+                    </button>
+                </form>
+            @else
+                <button type="button" class="bz-cartbtn" aria-label="Tambah ke keranjang"
+                        data-soon="Mode pratinjau contoh. Buka katalog asli untuk membeli." @disabled($habis)>
+                    <x-buyer.icon name="cart" :size="18" />
+                </button>
+            @endif
         </div>
     </div>
 </article>

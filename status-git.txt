@@ -1,0 +1,11 @@
+﻿?? daftar-file.txt
+?? kirim-ke-claude.txt
+?? status-git.txt
+0144898 feat: integrasi produk penjual aktif ke beranda pembeli dan sinkronisasi profil toko
+b039f22 Merge branch putri (autentifikasi) ke main dan tambah seeder admin
+0f5fe06 Fitur kelola transaksi
+c4a7e74 Perbaikan halaman login dan beranda
+fb3fffb Perbaiki kelola pengguna dan live search
+6b38844 Menambahin modul admin
+f504c53 Perbaikan seller
+917505a Merge pull request #2 from AhmadIbnuSyafii07/putri

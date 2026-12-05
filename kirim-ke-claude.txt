@@ -1,0 +1,1035 @@
+﻿=== bootstrap\app.php ===
+<?php
+
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Configuration\Exceptions;
+use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+
+return Application::configure(basePath: dirname(__DIR__))
+    ->withRouting(
+        web: __DIR__.'/../routes/web.php',
+        commands: __DIR__.'/../routes/console.php',
+        health: '/up',
+    )
+    ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->alias([
+            'role' => \App\Http\Middleware\RoleMiddleware::class,
+        ]);
+
+        $middleware->redirectGuestsTo('/login');
+
+        $middleware->redirectUsersTo(function () {
+            return match (auth()->user()?->role) {
+                'admin'  => '/admin',
+                'vendor' => '/seller/dashboard',
+                default  => '/',
+            };
+        });
+    })
+    ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->shouldRenderJsonWhen(
+            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+        );
+    })->create();
+=== routes\web.php ===
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Admin\TokoController;
+use App\Http\Controllers\Admin\ProdukController;
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\PenggunaController;
+use App\Http\Controllers\Admin\KonfigurasiController;
+use App\Http\Controllers\Admin\LaporanController;
+use App\Http\Controllers\Admin\TransaksiController;
+use App\Http\Controllers\Buyer\PembeliController;
+
+// Halaman utama (beranda pembeli, bisa diakses siapa saja)
+Route::get('/', [PembeliController::class, 'beranda'])->name('buyer.beranda');
+
+// ---- Autentikasi (hanya untuk yang belum login) ----
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->name('login.process');
+
+    Route::view('/register', 'auth.register')->name('register');
+    Route::post('/register', [AuthController::class, 'register'])->name('register.process');
+
+    Route::view('/penjual/register', 'auth.register-seller')->name('penjual.register');
+    Route::post('/penjual/register', [AuthController::class, 'registerPenjual'])->name('penjual.register.process');
+
+    // Kompatibilitas sementara untuk view lama
+    Route::redirect('/seller/register', '/penjual/register')->name('seller.register');
+    Route::post('/seller/register', [AuthController::class, 'registerPenjual'])->name('seller.register.process');
+});
+
+Route::post('/logout', [AuthController::class, 'logout'])
+    ->middleware('auth')
+    ->name('logout');
+
+// Arahkan user yang sudah login ke halaman sesuai role
+Route::get('/dashboard', function () {
+    $user = auth()->user();
+
+    return match ($user->role) {
+        'admin'  => redirect()->route('admin.dashboard'),
+        'vendor' => redirect()->route('seller.dashboard'),
+        default  => redirect()->route('buyer.beranda'),
+    };
+})->middleware('auth')->name('dashboard');
+
+// ---- Pembeli ----
+Route::name('buyer.')->group(function () {
+    Route::get('/katalog', [PembeliController::class, 'katalog'])->name('katalog');
+    Route::get('/kalkulator-pupuk', [PembeliController::class, 'kalkulator'])->name('kalkulator');
+});
+
+// ---- Admin (wajib login + role admin) ----
+Route::prefix('admin')
+    ->name('admin.')
+    ->middleware(['auth', 'role:admin'])
+    ->group(function () {
+        Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+
+        // ---- Kelola Toko ----
+        Route::get('/toko', [TokoController::class, 'index'])->name('toko');
+        Route::post('/toko', [TokoController::class, 'store'])->name('toko.store');
+        Route::put('/toko/{toko}', [TokoController::class, 'update'])->name('toko.update');
+        Route::patch('/toko/{toko}/setujui', [TokoController::class, 'setujui'])->name('toko.setujui');
+        Route::patch('/toko/{toko}/tolak', [TokoController::class, 'tolak'])->name('toko.tolak');
+        Route::delete('/toko/{toko}', [TokoController::class, 'destroy'])->name('toko.destroy');
+
+        // ---- Kelola Produk ----
+        Route::get('/produk', [ProdukController::class, 'index'])->name('produk');
+
+        // ---- Kelola Pengguna ----
+        Route::get('/pengguna', [PenggunaController::class, 'index'])->name('pengguna');
+        Route::post('/pengguna', [PenggunaController::class, 'store'])->name('pengguna.store');
+        Route::put('/pengguna/{pengguna}', [PenggunaController::class, 'update'])->name('pengguna.update');
+        Route::patch('/pengguna/{pengguna}/status', [PenggunaController::class, 'status'])->name('pengguna.status');
+        Route::delete('/pengguna/{pengguna}', [PenggunaController::class, 'destroy'])->name('pengguna.destroy');
+
+        // ---- Konfigurasi & Laporan ----
+        Route::get('/konfigurasi', [KonfigurasiController::class, 'index'])->name('konfigurasi');
+        Route::put('/konfigurasi', [KonfigurasiController::class, 'update'])->name('konfigurasi.update');
+        Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan');
+
+        // ---- Kelola Transaksi ----
+        Route::get('/transaksi', [TransaksiController::class, 'index'])->name('transaksi');
+        Route::get('/transaksi/export', [TransaksiController::class, 'export'])->name('transaksi.export');
+        Route::patch('/transaksi/{id}/setujui', [TransaksiController::class, 'setujui'])->whereNumber('id')->name('transaksi.setujui');
+        Route::patch('/transaksi/{id}/tolak', [TransaksiController::class, 'tolak'])->whereNumber('id')->name('transaksi.tolak');
+        Route::patch('/transaksi/{id}/batal', [TransaksiController::class, 'batalkan'])->whereNumber('id')->name('transaksi.batal');
+
+        // ---- Placeholder Menu Lain ----
+        foreach ([] as $page) {
+            Route::get("/$page", fn () => redirect()->route('admin.dashboard'))->name($page);
+        }
+    });
+
+require __DIR__ . '/seller.php';
+=== routes\seller.php ===
+<?php
+
+use App\Http\Controllers\Seller\DashboardController;
+use App\Http\Controllers\Seller\OrderController;
+use App\Http\Controllers\Seller\ProductController;
+use App\Http\Controllers\Seller\ProfileController;
+use App\Http\Controllers\Seller\ReportController;
+use App\Http\Controllers\Seller\StockController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+
+/*
+ * Semua route modul Penjual. Dimuat dari routes/web.php dengan:
+ *     require __DIR__.'/seller.php';
+ */
+
+/*
+ * Middleware khusus penjual (sementara ditaruh di sini).
+ * Nanti bisa dipindah ke app/Http/Middleware/.
+ */
+if (! class_exists('EnsureUserIsVendor')) {
+    class EnsureUserIsVendor
+    {
+        public function handle(Request $request, \Closure $next)
+        {
+            abort_unless(
+                $request->user() && $request->user()->role === 'vendor',
+                403,
+                'Halaman ini khusus akun penjual.'
+            );
+
+            return $next($request);
+        }
+    }
+}
+
+Route::redirect('/seller', '/seller/dashboard');
+
+Route::middleware(['auth', EnsureUserIsVendor::class])
+    ->prefix('seller')
+    ->name('seller.')
+    ->group(function () {
+
+        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+        Route::resource('products', ProductController::class)->except('show');
+        Route::patch('products/{product}/toggle', [ProductController::class, 'toggle'])->name('products.toggle');
+
+        Route::get('orders', [OrderController::class, 'index'])->name('orders.index');
+        Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');
+        Route::patch('orders/{order}/payment', [OrderController::class, 'payment'])->name('orders.payment');
+        Route::patch('orders/{order}/ship', [OrderController::class, 'ship'])->name('orders.ship');
+
+        Route::get('stock', [StockController::class, 'index'])->name('stock.index');
+        Route::patch('stock/{product}', [StockController::class, 'update'])->name('stock.update');
+
+        Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
+
+        Route::get('profile', [ProfileController::class, 'edit'])->name('profile.edit');
+        Route::put('profile', [ProfileController::class, 'update'])->name('profile.update');
+    });
+=== app\Http\Controllers\AuthController.php ===
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+
+class AuthController extends Controller
+{
+    public function showLogin()
+    {
+        return view('auth.login');
+    }
+
+    public function login(Request $request)
+    {
+        $credentials = $request->validate([
+            'email'    => ['required', 'email'],
+            'password' => ['required'],
+        ]);
+
+        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+            return back()->withErrors(['email' => 'Email atau password salah.'])->onlyInput('email');
+        }
+
+        $user = Auth::user();
+
+        // Penjual yang tokonya belum disetujui admin tidak boleh masuk
+        if ($user->role === 'vendor') {
+            $toko = DB::table('toko')->where('user_id', $user->id)->first();
+
+            if ($toko && $toko->status !== 'aktif') {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                $pesan = $toko->status === 'ditolak'
+                    ? 'Pendaftaran toko Anda ditolak oleh admin.'
+                    : 'Toko Anda masih menunggu verifikasi admin.';
+
+                return back()->withErrors(['email' => $pesan])->onlyInput('email');
+            }
+        }
+
+        $request->session()->regenerate();
+
+        return redirect(match ($user->role) {
+            'admin'  => '/admin',
+            'vendor' => '/seller/dashboard',
+            default  => '/',
+        });
+    }
+
+    public function logout(Request $request)
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login');
+    }
+
+    public function register(Request $request)
+    {
+        $validated = $request->validate([
+            'name'     => 'required|string|max:255',
+            'email'    => 'required|string|email|max:255|unique:users',
+            'password' => 'required|string|min:8|confirmed',
+        ]);
+
+        User::create([
+            'name'     => $validated['name'],
+            'email'    => $validated['email'],
+            'password' => Hash::make($validated['password']),
+        ]);
+
+        return redirect()->route('login')->with('success', 'Registrasi berhasil, silakan login.');
+    }
+
+    // Method yang sebelumnya tidak ada dan menyebabkan error
+    public function registerPenjual(Request $request)
+    {
+        $validated = $request->validate([
+            'name'      => 'required|string|max:255',
+            'email'     => 'required|string|email|max:255|unique:users',
+            'password'  => 'required|string|min:8|confirmed',
+            'nama_toko' => 'required|string|max:100',
+            'wilayah'   => 'nullable|string|max:100',
+        ]);
+
+        DB::transaction(function () use ($validated) {
+            $user = User::create([
+                'name'     => $validated['name'],
+                'email'    => $validated['email'],
+                'password' => Hash::make($validated['password']),
+                'role'     => 'vendor',
+            ]);
+
+            // Masuk ke daftar toko di halaman admin dengan status "menunggu"
+            DB::table('toko')->insert([
+                'user_id'      => $user->id,
+                'nama_toko'    => $validated['nama_toko'],
+                'nama_pemilik' => $validated['name'],
+                'email'        => $validated['email'],
+                'wilayah'      => $validated['wilayah'] ?? '-',
+                'status'       => 'menunggu',
+                'created_at'   => now(),
+                'updated_at'   => now(),
+            ]);
+        });
+
+        return redirect()->route('login')
+            ->with('success', 'Pendaftaran berhasil! Toko Anda akan aktif setelah diverifikasi admin.');
+    }
+}
+=== app\Http\Controllers\Buyer\PembeliController.php ===
+<?php
+
+namespace App\Http\Controllers\Buyer;
+
+use App\Http\Controllers\Controller;
+use App\Models\Pengaturan;
+use App\Models\Product;
+use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+class PembeliController extends Controller
+{
+    /** Kategori = sama dengan modul admin. nama => ikon */
+    private const KATEGORI = [
+        'Pupuk'             => 'sack',
+        'Alat Panen'        => 'egrek',
+        'Alat Semprot'      => 'sprayer',
+        'Keselamatan Kerja' => 'helmet',
+    ];
+
+    public function beranda(Request $request)
+    {
+        $contoh = $request->boolean('contoh');
+        $semua  = $contoh ? collect($this->contohProduk()) : $this->produkDatabase();
+
+        $terlaris = $semua->sortByDesc('ulasan')->take(6)->values();
+        $baru     = $semua->take(4)->values();
+
+        return view('buyer.beranda', [
+            'umum'     => $this->umum(),
+            'kategori' => self::KATEGORI,
+            'terlaris' => $terlaris,
+            'baru'     => $baru,
+            'contoh'   => $contoh,
+        ]);
+    }
+
+    public function katalog(Request $request)
+    {
+        $contoh = $request->boolean('contoh');
+        $produk = $contoh ? collect($this->contohProduk()) : $this->produkDatabase();
+
+        if ($q = mb_strtolower(trim((string) $request->query('q')))) {
+            $produk = $produk->filter(fn ($p) => str_contains(mb_strtolower($p['nama'].' '.$p['toko']), $q));
+        }
+        $pilih = array_filter((array) $request->query('kategori'));
+        if ($pilih) {
+            $produk = $produk->whereIn('kategori', $pilih);
+        }
+        $min = (int) $request->query('min', 0);
+        $max = (int) $request->query('max', 100000000);
+        $produk = $produk->filter(fn ($p) => $p['harga'] >= $min && $p['harga'] <= $max);
+
+        $urut = $request->query('urut', 'terlaris');
+        $produk = match ($urut) {
+            'harga_asc'  => $produk->sortBy('harga'),
+            'harga_desc' => $produk->sortByDesc('harga'),
+            'terbaru'    => $produk->sortByDesc('id'),
+            default      => $produk->sortByDesc('ulasan'),
+        };
+
+        return view('buyer.katalog', [
+            'umum'     => $this->umum(),
+            'kategori' => self::KATEGORI,
+            'produk'   => $produk->values(),
+            'kalk'     => $this->kalkulatorData(),
+            'contoh'   => $contoh,
+            'min'      => $min,
+            'max'      => $max,
+            'urut'     => $urut,
+        ]);
+    }
+
+    /** Ambil produk aktif HANYA dari penjual yang tokonya terdaftar & aktif di tabel toko */
+    private function produkDatabase(): Collection
+    {
+        $namaTokoMap = DB::table('toko')
+            ->where('status', 'aktif')
+            ->pluck('nama_toko', 'user_id');
+
+        return Product::with(['category', 'vendor'])
+            ->where('is_active', true)
+            ->whereIn('vendor_id', $namaTokoMap->keys())
+            ->latest()
+            ->get()
+            ->map(function (Product $item) use ($namaTokoMap) {
+                $namaKategori = $item->category->category_name ?? 'Pupuk';
+                $ikon         = self::KATEGORI[$namaKategori] ?? 'sack';
+                $namaToko     = $namaTokoMap[$item->vendor_id];
+
+                return [
+                    'id'       => $item->id,
+                    'nama'     => $item->product_name,
+                    'toko'     => $namaToko,
+                    'rating'   => 5.0,
+                    'ulasan'   => 0,
+                    'harga'    => (float) $item->price,
+                    'satuan'   => $item->weight_gram >= 1000 ? ($item->weight_gram / 1000) . ' Kg' : $item->weight_gram . ' gr',
+                    'kategori' => $namaKategori,
+                    'ikon'     => $ikon,
+                    'gambar'   => $item->image_url,
+                    'label'    => $item->created_at?->greaterThanOrEqualTo(now()->subDays(7)) ? 'Baru' : null,
+                    'stok'     => (int) $item->stock,
+                ];
+            });
+    }
+
+    public function kalkulator()
+    {
+        return view('buyer.kalkulator', [
+            'umum'     => $this->umum(),
+            'kategori' => self::KATEGORI,
+            'kalk'     => $this->kalkulatorData(),
+        ]);
+    }
+
+    /** Pengaturan umum dari Konfigurasi Sistem (aman kalau tabelnya belum ada). */
+    private function umum(): array
+    {
+        $p = [];
+        try {
+            $p = Pengaturan::semua();
+        } catch (\Throwable $e) {
+            // tabel pengaturan belum ada => pakai nilai bawaan di bawah
+        }
+
+        return [
+            'platform'     => ($p['nama_platform'] ?? '') ?: 'SawitSupply',
+            'email'        => $p['email_dukungan'] ?? '',
+            'telepon'      => $p['telepon'] ?? '',
+            'alamat'       => $p['alamat'] ?? '',
+            'kalkulator'   => ($p['fitur_kalkulator'] ?? '1') === '1',
+            'pemeliharaan' => ($p['mode_pemeliharaan'] ?? '0') === '1',
+        ];
+    }
+
+    /**
+     * Data kalkulator pupuk.
+     * PERHATIAN: dosis & cadangan di bawah adalah ANGKA CONTOH, bukan rekomendasi agronomi.
+     * Cocokkan dengan sumber yang benar sebelum dipakai.
+     */
+    private function kalkulatorData(): array
+    {
+        return [
+            'sak_kg'   => 50,    // berat 1 sak (kg)
+            'cadangan' => 2.5,   // cadangan (%)
+            'jenis'    => [
+                ['nama' => 'NPK 13-6-27',  'dosis' => 2.5],  // kg per pohon per tahun
+                ['nama' => 'Urea (46% N)', 'dosis' => 1.5],
+                ['nama' => 'SP-36 / TSP',  'dosis' => 1.0],
+                ['nama' => 'MOP / KCl',    'dosis' => 1.5],
+            ],
+        ];
+    }
+
+    /** Data CONTOH untuk pratinjau tampilan (?contoh=1). Bukan data sungguhan. */
+    private function contohProduk(): array
+    {
+        return [
+            ['nama' => 'Pupuk NPK 13-6-27 (50 Kg)', 'toko' => 'Toko Sawit Makmur',     'rating' => 4.8, 'ulasan' => 128, 'harga' => 330000, 'satuan' => 'Sak',    'kategori' => 'Pupuk',             'ikon' => 'sack',    'label' => 'Terlaris', 'stok' => 85],
+            ['nama' => 'Egrek Sawit Galah Panjang', 'toko' => 'CV Tani Subur',          'rating' => 4.7, 'ulasan' => 96,  'harga' => 450000, 'satuan' => 'Pcs',    'kategori' => 'Alat Panen',        'ikon' => 'egrek',   'label' => 'Terlaris', 'stok' => 12],
+            ['nama' => 'Pupuk Urea 50 Kg',          'toko' => 'Toko Sawit Makmur',     'rating' => 4.6, 'ulasan' => 88,  'harga' => 290000, 'satuan' => 'Sak',    'kategori' => 'Pupuk',             'ikon' => 'sack',    'label' => 'Terlaris', 'stok' => 60],
+            ['nama' => 'Sprayer Punggung 16 L',     'toko' => 'Distributor Pupuk Riau', 'rating' => 4.6, 'ulasan' => 74,  'harga' => 280000, 'satuan' => 'Pcs',    'kategori' => 'Alat Semprot',      'ikon' => 'sprayer', 'label' => 'Baru',     'stok' => 24],
+            ['nama' => 'Dodos Sawit Baja',          'toko' => 'CV Tani Subur',          'rating' => 4.7, 'ulasan' => 63,  'harga' => 120000, 'satuan' => 'Pcs',    'kategori' => 'Alat Panen',        'ikon' => 'egrek',   'label' => 'Baru',     'stok' => 120],
+            ['nama' => 'Sepatu Boot Keselamatan',   'toko' => 'Distributor Pupuk Riau', 'rating' => 4.5, 'ulasan' => 41,  'harga' => 175000, 'satuan' => 'Pasang', 'kategori' => 'Keselamatan Kerja', 'ikon' => 'helmet',  'label' => null,       'stok' => 45],
+            ['nama' => 'Helm Proyek Safety',        'toko' => 'Toko Sawit Makmur',     'rating' => 4.4, 'ulasan' => 33,  'harga' => 65000,  'satuan' => 'Pcs',    'kategori' => 'Keselamatan Kerja', 'ikon' => 'helmet',  'label' => 'Baru',     'stok' => 0],
+            ['nama' => 'Nozzle Semprot Kuningan',   'toko' => 'Distributor Pupuk Riau', 'rating' => 4.3, 'ulasan' => 27,  'harga' => 45000,  'satuan' => 'Pcs',    'kategori' => 'Alat Semprot',      'ikon' => 'sprayer', 'label' => 'Baru',     'stok' => 9],
+        ];
+    }
+}
+=== app\Http\Controllers\Seller\ProductController.php ===
+<?php
+
+namespace App\Http\Controllers\Seller;
+
+use App\Http\Controllers\Controller;
+use App\Models\Category;
+use App\Models\Product;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+
+class ProductController extends Controller
+{
+    public function index(Request $request)
+    {
+        $products = Product::with('category')
+            ->where('vendor_id', auth()->id())
+            ->when($request->q, fn ($q, $v) => $q->where('product_name', 'like', "%{$v}%"))
+            ->when($request->category, fn ($q, $v) => $q->where('category_id', $v))
+            ->latest()->paginate(10)->withQueryString();
+
+        return view('seller.products.index', [
+            'products'   => $products,
+            'categories' => Category::orderBy('category_name')->get(),
+        ]);
+    }
+
+    public function create()
+    {
+        return view('seller.products.create', [
+            'product'    => new Product(['is_active' => true, 'weight_gram' => 1000]),
+            'categories' => Category::orderBy('category_name')->get(),
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $data = $this->validated($request);
+        $data['vendor_id'] = auth()->id();
+
+        if ($request->hasFile('image')) {
+            $data['image'] = $request->file('image')->store('products', 'public');
+        }
+
+        Product::create($data);
+
+        return redirect()->route('seller.products.index')->with('success', 'Produk berhasil ditambahkan.');
+    }
+
+    public function edit(Product $product)
+    {
+        $this->own($product);
+
+        return view('seller.products.edit', [
+            'product'    => $product,
+            'categories' => Category::orderBy('category_name')->get(),
+        ]);
+    }
+
+    public function update(Request $request, Product $product)
+    {
+        $this->own($product);
+        $data = $this->validated($request);
+
+        if ($request->hasFile('image')) {
+            if ($product->image) {
+                Storage::disk('public')->delete($product->image);
+            }
+            $data['image'] = $request->file('image')->store('products', 'public');
+        }
+
+        $product->update($data);
+
+        return redirect()->route('seller.products.index')->with('success', 'Produk berhasil diperbarui.');
+    }
+
+    public function destroy(Product $product)
+    {
+        $this->own($product);
+
+        // Produk yang sudah pernah dipesan tidak boleh dihapus (riwayat pesanan), cukup dinonaktifkan.
+        if ($product->orderItems()->exists()) {
+            $product->update(['is_active' => false]);
+
+            return back()->with('success', 'Produk sudah pernah dipesan, jadi hanya dinonaktifkan.');
+        }
+
+        if ($product->image) {
+            Storage::disk('public')->delete($product->image);
+        }
+        $product->delete();
+
+        return back()->with('success', 'Produk berhasil dihapus.');
+    }
+
+    public function toggle(Product $product)
+    {
+        $this->own($product);
+        $product->update(['is_active' => ! $product->is_active]);
+
+        return back()->with('success', $product->is_active ? 'Produk diaktifkan.' : 'Produk dinonaktifkan.');
+    }
+
+    private function own(Product $product): void
+    {
+        abort_unless($product->vendor_id === auth()->id(), 403);
+    }
+
+    private function validated(Request $request): array
+    {
+        $data = $request->validate([
+            'product_name' => 'required|string|max:150',
+            'category_id'  => 'required|exists:categories,id',
+            'description'  => 'nullable|string|max:2000',
+            'price'        => 'required|numeric|min:0',
+            'stock'        => 'required|integer|min:0',
+            'weight_gram'  => 'required|integer|min:1',
+            'image'        => 'nullable|image|max:2048',
+        ]);
+
+        unset($data['image']);
+        $data['is_active'] = $request->boolean('is_active');
+
+        return $data;
+    }
+}
+=== app\Models\Product.php ===
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Product extends Model
+{
+    /** Stok <= angka ini dianggap "stok kritis" */
+    public const LOW_STOCK = 10;
+
+    protected $fillable = [
+        'vendor_id', 'category_id', 'product_name', 'description',
+        'price', 'stock', 'weight_gram', 'image', 'is_active',
+    ];
+
+    protected $casts = ['is_active' => 'boolean', 'price' => 'decimal:2'];
+
+    public function category()
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    public function vendor()
+    {
+        return $this->belongsTo(User::class, 'vendor_id');
+    }
+
+    public function orderItems()
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
+    public function getImageUrlAttribute(): ?string
+    {
+        return $this->image ? asset('storage/' . $this->image) : null;
+    }
+
+    public function getIsLowAttribute(): bool
+    {
+        return $this->stock <= self::LOW_STOCK;
+    }
+}
+=== app\Models\Order.php ===
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Order extends Model
+{
+    public const ORDER_STATUS = [
+        'pending_payment' => 'Menunggu Pembayaran',
+        'processing'      => 'Diproses',
+        'shipped'         => 'Dikirim',
+        'completed'       => 'Selesai',
+        'cancelled'       => 'Dibatalkan',
+    ];
+
+    public const PAYMENT_STATUS = [
+        'unpaid'   => 'Belum Bayar',
+        'waiting'  => 'Menunggu Verifikasi',
+        'paid'     => 'Valid',
+        'rejected' => 'Ditolak',
+    ];
+
+    protected $fillable = [
+        'order_number', 'buyer_id', 'vendor_id', 'grand_total',
+        'order_status', 'payment_status', 'tracking_number',
+    ];
+
+    protected $casts = ['grand_total' => 'decimal:2'];
+
+    public function buyer()
+    {
+        return $this->belongsTo(User::class, 'buyer_id');
+    }
+
+    public function vendor()
+    {
+        return $this->belongsTo(User::class, 'vendor_id');
+    }
+
+    public function items()
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
+    public function payment()
+    {
+        return $this->hasOne(Payment::class);
+    }
+
+    public function getOrderLabelAttribute(): string
+    {
+        return self::ORDER_STATUS[$this->order_status] ?? $this->order_status;
+    }
+
+    public function getPaymentLabelAttribute(): string
+    {
+        return self::PAYMENT_STATUS[$this->payment_status] ?? $this->payment_status;
+    }
+
+    /** Ringkasan produk untuk tabel: "Pupuk NPK +2 lainnya" */
+    public function getProductSummaryAttribute(): string
+    {
+        $first = $this->items->first()?->product?->product_name ?? '-';
+        $more  = $this->items->count() - 1;
+
+        return $more > 0 ? "{$first} +{$more} lainnya" : $first;
+    }
+}
+=== app\Models\OrderItem.php ===
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class OrderItem extends Model
+{
+    protected $fillable = ['order_id', 'product_id', 'quantity', 'price_at_purchase'];
+
+    public function order()
+    {
+        return $this->belongsTo(Order::class);
+    }
+
+    public function product()
+    {
+        return $this->belongsTo(Product::class);
+    }
+
+    public function getSubtotalAttribute()
+    {
+        return $this->quantity * $this->price_at_purchase;
+    }
+}
+=== app\Models\User.php ===
+<?php
+
+namespace App\Models;
+
+// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+
+#[Fillable(['name', 'email', 'password', 'role'])]
+#[Hidden(['password', 'remember_token'])]
+class User extends Authenticatable
+{
+    /** @use HasFactory<UserFactory> */
+    use HasFactory, Notifiable;
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+        ];
+    }
+}
+=== app\Models\Category.php ===
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Category extends Model
+{
+    protected $fillable = ['category_name', 'slug', 'icon'];
+
+    public function products()
+    {
+        return $this->hasMany(Product::class);
+    }
+}
+=== app\Models\Toko.php ===
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Toko extends Model
+{
+    protected $table = 'toko';
+
+    protected $fillable = ['nama_toko', 'nama_pemilik', 'email', 'wilayah', 'berkas', 'status'];
+
+    public const STATUS = [
+        'menunggu' => 'Menunggu Verifikasi',
+        'aktif'    => 'Aktif',
+        'ditolak'  => 'Ditolak',
+    ];
+
+    public function scopeCari($query, ?string $kata)
+    {
+        return $query->when($kata, function ($q) use ($kata) {
+            $q->where(function ($w) use ($kata) {
+                $w->where('nama_toko', 'like', "%{$kata}%")
+                  ->orWhere('nama_pemilik', 'like', "%{$kata}%")
+                  ->orWhere('email', 'like', "%{$kata}%")
+                  ->orWhere('wilayah', 'like', "%{$kata}%");
+            });
+        });
+    }
+
+    public function getStatusLabelAttribute(): string
+    {
+        return self::STATUS[$this->status] ?? $this->status;
+    }
+}
+=== resources\views\layouts\layouts_buyer\buyer.blade.php ===
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@yield('title', 'Beranda') - {{ $umum['platform'] }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/buyer.css') }}">
+</head>
+<body>
+
+<div class="bz-topbar">
+    <div class="bz-wrap">
+        <span><x-buyer.icon name="shield" :size="14" /> Vendor terverifikasi admin</span>
+        <span><x-buyer.icon name="check" :size="14" /> Harga &amp; stok langsung dari penjual</span>
+        <span><x-buyer.icon name="truck" :size="14" /> Dikirim ke kebun Anda</span>
+    </div>
+</div>
+
+<header class="bz-header">
+    <div class="bz-wrap bz-head">
+        <a class="bz-logo" href="{{ route('buyer.beranda') }}">
+            <span class="bz-logo-mark"><x-buyer.icon name="leaf" :size="20" /></span>
+            <span>{{ $umum['platform'] }}</span>
+        </a>
+
+        <form class="bz-search" method="GET" action="{{ route('buyer.katalog') }}" role="search">
+            <x-buyer.icon name="search" :size="17" />
+            <input type="search" name="q" value="{{ request('q') }}" placeholder="Cari pupuk, egrek, sprayer, dll.">
+            @if (request('contoh')) <input type="hidden" name="contoh" value="1"> @endif
+        </form>
+
+        <div class="bz-actions">
+            @auth
+                <form method="POST" action="{{ route('logout') }}" style="display:inline;">
+                    @csrf
+                    <button type="submit" class="bz-act" title="Keluar dari akun ({{ auth()->user()->name }})">
+                        <x-buyer.icon name="user" :size="21" /><span>Keluar</span>
+                    </button>
+                </form>
+            @else
+                <a href="{{ route('login') }}" class="bz-act">
+                    <x-buyer.icon name="user" :size="21" /><span>Masuk</span>
+                </a>
+            @endauth
+
+            <button type="button" class="bz-act" data-soon="Keranjang aktif setelah produk dari penjual terhubung.">
+                <x-buyer.icon name="cart" :size="21" /><i class="bz-count">0</i><span>Keranjang</span>
+            </button>
+            <button type="button" class="bz-act" data-soon="Notifikasi pesanan muncul di sini nanti.">
+                <x-buyer.icon name="bell" :size="21" /><i class="bz-count">0</i><span>Notifikasi</span>
+            </button>
+        </div>
+    </div>
+
+    <nav class="bz-nav">
+        <div class="bz-wrap bz-nav-in">
+            <a href="{{ route('buyer.beranda') }}" class="{{ request()->routeIs('buyer.beranda') ? 'on' : '' }}">Beranda</a>
+            <a href="{{ route('buyer.katalog') }}" class="{{ request()->routeIs('buyer.katalog') ? 'on' : '' }}">Katalog</a>
+            @if ($umum['kalkulator'])
+                <a href="{{ route('buyer.kalkulator') }}" class="{{ request()->routeIs('buyer.kalkulator') ? 'on' : '' }}">Kalkulator Pupuk</a>
+            @endif
+            <button type="button" data-soon="Akun Saya aktif setelah login dibuat.">Akun Saya</button>
+            <button type="button" data-soon="Chat penjual dibuat di tahap berikutnya.">Chat Penjual</button>
+        </div>
+    </nav>
+
+    <div class="bz-sub">
+        <div class="bz-wrap bz-sub-in">
+            <a href="{{ route('buyer.katalog') }}" class="{{ request()->routeIs('buyer.katalog') && ! request('kategori') ? 'on' : '' }}">Semua Kategori</a>
+            @foreach ($kategori as $nama => $ikon)
+                <a href="{{ route('buyer.katalog', ['kategori' => [$nama]]) }}"
+                   class="{{ in_array($nama, (array) request('kategori'), true) ? 'on' : '' }}">{{ $nama }}</a>
+            @endforeach
+        </div>
+    </div>
+</header>
+
+@if ($umum['pemeliharaan'])
+    <div class="bz-maint">Situs sedang dalam pemeliharaan. Sebagian fitur mungkin terbatas sementara waktu.</div>
+@endif
+
+<main>
+    @yield('content')
+</main>
+
+<footer class="bz-footer">
+    <div class="bz-wrap bz-foot-grid">
+        <div>
+            <a class="bz-logo light" href="{{ route('buyer.beranda') }}">
+                <span class="bz-logo-mark"><x-buyer.icon name="leaf" :size="20" /></span><span>{{ $umum['platform'] }}</span>
+            </a>
+            <p class="bz-foot-text">Pupuk dan peralatan kebun sawit dari banyak penjual terverifikasi, stok dan harga jelas.</p>
+        </div>
+        <div>
+            <h4>Belanja</h4>
+            <a href="{{ route('buyer.katalog') }}">Katalog Produk</a>
+            @foreach ($kategori as $nama => $ikon)
+                <a href="{{ route('buyer.katalog', ['kategori' => [$nama]]) }}">{{ $nama }}</a>
+            @endforeach
+            @if ($umum['kalkulator']) <a href="{{ route('buyer.kalkulator') }}">Kalkulator Pupuk</a> @endif
+        </div>
+        <div>
+            <h4>Penjual</h4>
+            <button type="button" data-soon="Pendaftaran penjual dibuat bersama modul autentikasi.">Daftar Jadi Penjual</button>
+            <a href="{{ route('buyer.beranda') }}#langkah">Cara Belanja</a>
+        </div>
+        <div>
+            <h4>Hubungi Kami</h4>
+            @if ($umum['email'])   <span>{{ $umum['email'] }}</span> @endif
+            @if ($umum['telepon']) <span>{{ $umum['telepon'] }}</span> @endif
+            @if ($umum['alamat'])  <span>{{ $umum['alamat'] }}</span> @endif
+            @if (! $umum['email'] && ! $umum['telepon'] && ! $umum['alamat'])
+                <span>Kontak diatur di Konfigurasi Sistem.</span>
+            @endif
+        </div>
+    </div>
+    <div class="bz-foot-bottom">
+        <div class="bz-wrap">{{ $umum['platform'] }} Â· Bengkel Pemrograman Web Â· Politeknik Caltex Riau</div>
+    </div>
+</footer>
+
+<div class="bz-toast" id="bz-toast"></div>
+
+<script>
+(function () {
+    var el = document.getElementById('bz-toast'), t;
+    document.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-soon]');
+        if (!b) return;
+        el.textContent = b.dataset.soon;
+        el.classList.add('show');
+        clearTimeout(t);
+        t = setTimeout(function () { el.classList.remove('show'); }, 2800);
+    });
+})();
+</script>
+</body>
+</html>
+=== resources\views\buyer\partials\kartu-produk.blade.php ===
+{{-- Kartu produk. Butuh $p (array): nama, toko, rating, ulasan, harga, satuan, ikon, label, stok.
+     Saat data asli dari penjual sudah ada, cukup petakan field-nya ke array ini. --}}
+@php
+    $habis = ($p['stok'] ?? 1) <= 0;
+    $menipis = ! $habis && ($p['stok'] ?? 99) <= 15;
+@endphp
+<article class="bz-pcard">
+    <div class="bz-pimg">
+        @if (! empty($p['label']))
+            <span class="bz-badge {{ strtolower($p['label']) }}">{{ $p['label'] }}</span>
+        @endif
+
+        @if (! empty($p['gambar']))
+            <img src="{{ $p['gambar'] }}" alt="{{ $p['nama'] }}" style="width:100%; height:100%; object-fit:cover;">
+        @else
+            <x-buyer.icon :name="$p['ikon']" :size="62" />
+        @endif
+
+        @if ($habis)
+            <span class="bz-stock out">Habis</span>
+        @elseif ($menipis)
+            <span class="bz-stock low">Stok menipis</span>
+        @endif
+    </div>
+    <div class="bz-pbody">
+        <h3>{{ $p['nama'] }}</h3>
+        <div class="bz-toko">
+            <span><x-buyer.icon name="store" :size="13" /> {{ $p['toko'] }}</span>
+            <span class="bz-rate"><x-buyer.icon name="star" :size="12" /> {{ number_format($p['rating'], 1, ',', '.') }} <em>({{ $p['ulasan'] }})</em></span>
+        </div>
+        <div class="bz-pfoot">
+            <div class="bz-price"><b>Rp {{ number_format($p['harga'], 0, ',', '.') }}</b><small>/ {{ $p['satuan'] }}</small></div>
+            <button type="button" class="bz-cartbtn" aria-label="Tambah ke keranjang"
+                    data-soon="Keranjang aktif setelah modul pesanan dibuat." @disabled($habis)>
+                <x-buyer.icon name="cart" :size="18" />
+            </button>
+        </div>
+    </div>
+</article>
+=== app\Http\Middleware\RoleMiddleware.php ===
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+
+class RoleMiddleware
+{
+    public function handle(Request $request, Closure $next, string ...$roles)
+    {
+        abort_unless($request->user() && in_array($request->user()->role, $roles), 403);
+
+        return $next($request);
+    }
+}

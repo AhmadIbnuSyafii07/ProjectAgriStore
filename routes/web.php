@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\PenggunaController;
 use App\Http\Controllers\Admin\KonfigurasiController;
 use App\Http\Controllers\Admin\LaporanController;
 use App\Http\Controllers\Admin\TransaksiController;
+use App\Http\Controllers\Buyer\KeranjangController;
 use App\Http\Controllers\Buyer\PembeliController;
 
 // Halaman utama (beranda pembeli, bisa diakses siapa saja)
@@ -49,6 +50,16 @@ Route::get('/dashboard', function () {
 Route::name('buyer.')->group(function () {
     Route::get('/katalog', [PembeliController::class, 'katalog'])->name('katalog');
     Route::get('/kalkulator-pupuk', [PembeliController::class, 'kalkulator'])->name('kalkulator');
+
+    Route::get('/keranjang', [KeranjangController::class, 'index'])->name('keranjang');
+    Route::post('/keranjang/tambah/{product}', [KeranjangController::class, 'tambah'])->name('keranjang.tambah');
+    Route::patch('/keranjang/ubah/{product}', [KeranjangController::class, 'ubah'])->name('keranjang.ubah');
+    Route::delete('/keranjang/hapus/{product}', [KeranjangController::class, 'hapus'])->name('keranjang.hapus');
+
+    Route::middleware('auth')->group(function () {
+        Route::post('/checkout', [KeranjangController::class, 'checkout'])->name('checkout');
+        Route::get('/pesanan-saya', [KeranjangController::class, 'pesanan'])->name('pesanan');
+    });
 });
 
 // ---- Admin (wajib login + role admin) ----

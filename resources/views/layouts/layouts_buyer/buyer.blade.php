@@ -46,9 +46,9 @@
                 </a>
             @endauth
 
-            <button type="button" class="bz-act" data-soon="Keranjang aktif setelah produk dari penjual terhubung.">
-                <x-buyer.icon name="cart" :size="21" /><i class="bz-count">0</i><span>Keranjang</span>
-            </button>
+            <a href="{{ route('buyer.keranjang') }}" class="bz-act">
+                <x-buyer.icon name="cart" :size="21" /><i class="bz-count">{{ array_sum(session('keranjang', [])) }}</i><span>Keranjang</span>
+            </a>
             <button type="button" class="bz-act" data-soon="Notifikasi pesanan muncul di sini nanti.">
                 <x-buyer.icon name="bell" :size="21" /><i class="bz-count">0</i><span>Notifikasi</span>
             </button>
@@ -62,7 +62,9 @@
             @if ($umum['kalkulator'])
                 <a href="{{ route('buyer.kalkulator') }}" class="{{ request()->routeIs('buyer.kalkulator') ? 'on' : '' }}">Kalkulator Pupuk</a>
             @endif
-            <button type="button" data-soon="Akun Saya aktif setelah login dibuat.">Akun Saya</button>
+            @auth
+                <a href="{{ route('buyer.pesanan') }}" class="{{ request()->routeIs('buyer.pesanan') ? 'on' : '' }}">Pesanan Saya</a>
+            @endauth
             <button type="button" data-soon="Chat penjual dibuat di tahap berikutnya.">Chat Penjual</button>
         </div>
     </nav>
