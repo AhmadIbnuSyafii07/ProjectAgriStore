@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\LaporanController;
 use App\Http\Controllers\Admin\TransaksiController;
 use App\Http\Controllers\Buyer\KeranjangController;
 use App\Http\Controllers\Buyer\PembeliController;
+use App\Http\Controllers\Buyer\ChatController;
 
 // Halaman utama (beranda pembeli, bisa diakses siapa saja)
 Route::get('/', [PembeliController::class, 'beranda'])->name('buyer.beranda');
@@ -55,10 +56,15 @@ Route::name('buyer.')->group(function () {
     Route::post('/keranjang/tambah/{product}', [KeranjangController::class, 'tambah'])->name('keranjang.tambah');
     Route::patch('/keranjang/ubah/{product}', [KeranjangController::class, 'ubah'])->name('keranjang.ubah');
     Route::delete('/keranjang/hapus/{product}', [KeranjangController::class, 'hapus'])->name('keranjang.hapus');
+    Route::get('/notifikasi', [KeranjangController::class, 'notifikasi'])->name('notifikasi');
 
     Route::middleware('auth')->group(function () {
         Route::post('/checkout', [KeranjangController::class, 'checkout'])->name('checkout');
         Route::get('/pesanan-saya', [KeranjangController::class, 'pesanan'])->name('pesanan');
+        Route::post('/pesanan-saya/{order}/bayar', [KeranjangController::class, 'bayar'])->name('pesanan.bayar');
+        Route::get('/chat', [ChatController::class, 'index'])->name('chat');
+        Route::post('/chat/{vendor}', [ChatController::class, 'kirim'])->name('chat.kirim');
+        Route::patch('/pesanan-saya/{order}/selesai', [KeranjangController::class, 'selesai'])->name('pesanan.selesai');
     });
 });
 

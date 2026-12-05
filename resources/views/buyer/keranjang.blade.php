@@ -41,14 +41,16 @@
 
                         <div style="display:flex; align-items:center; gap:8px;">
                             <form method="POST" action="{{ route('buyer.keranjang.ubah', $p->id) }}" style="display:flex; align-items:center; gap:6px;">
-                                @csrf @method('PATCH')
+                                @csrf
+                                @method('PATCH')
                                 <input type="number" name="qty" value="{{ $row['qty'] }}" min="1" max="{{ $p->stock }}"
                                        style="width:64px; padding:6px 8px; border:1px solid #d6d0c4; border-radius:8px; text-align:center;">
                                 <button type="submit" style="padding:6px 10px; border:1px solid #d6d0c4; background:#faf8f4; border-radius:8px; cursor:pointer; font-size:13px;">Ubah</button>
                             </form>
 
                             <form method="POST" action="{{ route('buyer.keranjang.hapus', $p->id) }}">
-                                @csrf @method('DELETE')
+                                @csrf
+                                @method('DELETE')
                                 <button type="submit" style="padding:6px 10px; border:1px solid #fecaca; background:#fef2f2; color:#b91c1c; border-radius:8px; cursor:pointer; font-size:13px;">Hapus</button>
                             </form>
                         </div>
@@ -57,7 +59,7 @@
             </div>
 
             <div style="background:#fff; border:1px solid #e7e2d8; border-radius:16px; padding:22px;">
-                <h3 style="font-size:18px; margin-bottom:14px;">Ringkasan & Checkout</h3>
+                <h3 style="font-size:18px; margin-bottom:14px;">Ringkasan &amp; Checkout</h3>
                 <div style="display:flex; justify-content:space-between; margin-bottom:16px; padding-bottom:14px; border-bottom:1px solid #f0ece3;">
                     <span style="color:#6b665c;">Total Belanja</span>
                     <strong style="font-size:18px; color:#1f1d18;">Rp {{ number_format($total, 0, ',', '.') }}</strong>
@@ -74,15 +76,35 @@
 
                         <div style="margin-bottom:12px;">
                             <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Metode Pembayaran *</label>
-                            <select name="payment_method" required style="width:100%; padding:10px; border:1px solid #d6d0c4; border-radius:10px;">
-                                <option value="Transfer Bank">Transfer Bank</option>
+                            <select id="metodeBayar" name="payment_method" required style="width:100%; padding:10px; border:1px solid #d6d0c4; border-radius:10px;">
+                                <option value="Transfer Bank">Transfer Bank (Virtual Account)</option>
+                                <option value="QRIS">QRIS (Scan Instan)</option>
                                 <option value="COD / Bayar di Tempat">COD / Bayar di Tempat</option>
-                                <option value="QRIS">QRIS</option>
                             </select>
                         </div>
 
-                        <div style="margin-bottom:16px;">
-                            <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Bukti Transfer (Opsional, JPG/PNG)</label>
+                        <div id="infoTransfer" style="background:#faf8f4; border:1px solid #e7e2d8; border-radius:12px; padding:12px 14px; margin-bottom:12px;">
+                            <div style="font-size:12px; font-weight:600; color:#854d0e; margin-bottom:4px;">BRI Virtual Account (Rekening Bersama SawitSupply)</div>
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                                <strong id="noVaText" style="font-size:16px; letter-spacing:0.5px; color:#1f1d18;">880120001998827</strong>
+                                <button type="button" onclick="salinVa()" style="padding:4px 10px; font-size:12px; border:1px solid #d6d0c4; background:#fff; border-radius:6px; cursor:pointer;">Salin</button>
+                            </div>
+                            <div style="font-size:12px; color:#6b665c; margin-top:4px;">a.n. PT SawitSupply Indonesia · Nominal: <strong>Rp {{ number_format($total, 0, ',', '.') }}</strong></div>
+                        </div>
+
+                        <div id="infoQris" style="display:none; background:#faf8f4; border:1px solid #e7e2d8; border-radius:12px; padding:14px; margin-bottom:12px; text-align:center;">
+                            <div style="font-size:12px; font-weight:600; color:#1f1d18; margin-bottom:8px;">Scan QRIS SawitSupply Official</div>
+                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=170x170&data=SAWIT-SUPPLY-QRIS-{{ (int)$total }}"
+                                 alt="QRIS Pembayaran" style="width:160px; height:160px; border-radius:8px; border:1px solid #e7e2d8; background:#fff; padding:6px;">
+                            <div style="font-size:12px; color:#6b665c; margin-top:8px;">Mendukung GoPay, OVO, DANA, ShopeePay, &amp; Mobile Banking</div>
+                        </div>
+
+                        <div id="infoCod" style="display:none; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:12px 14px; margin-bottom:12px; font-size:13px; color:#166534;">
+                            Siapkan uang tunai pas sebesar <strong>Rp {{ number_format($total, 0, ',', '.') }}</strong> saat kurir mengantarkan pesanan ke lokasi Anda.
+                        </div>
+
+                        <div id="blokBukti" style="margin-bottom:16px;">
+                            <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Upload Bukti Transfer / Screenshot QRIS (Bisa menyusul di Pesanan Saya)</label>
                             <input type="file" name="proof_file" accept="image/*" style="font-size:13px;">
                         </div>
 
@@ -100,4 +122,28 @@
         </div>
     @endif
 </div>
+
+<script>
+(function () {
+    var sel = document.getElementById('metodeBayar');
+    if (!sel) return;
+
+    function updateMetode() {
+        var v = sel.value;
+        document.getElementById('infoTransfer').style.display = (v === 'Transfer Bank') ? 'block' : 'none';
+        document.getElementById('infoQris').style.display     = (v === 'QRIS') ? 'block' : 'none';
+        document.getElementById('infoCod').style.display      = (v.indexOf('COD') !== -1) ? 'block' : 'none';
+        document.getElementById('blokBukti').style.display    = (v.indexOf('COD') !== -1) ? 'none' : 'block';
+    }
+
+    sel.addEventListener('change', updateMetode);
+    updateMetode();
+})();
+
+function salinVa() {
+    var teks = document.getElementById('noVaText').innerText;
+    navigator.clipboard.writeText(teks);
+    alert('Nomor Virtual Account ' + teks + ' berhasil disalin!');
+}
+</script>
 @endsection

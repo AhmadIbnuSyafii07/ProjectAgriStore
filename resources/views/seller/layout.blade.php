@@ -10,11 +10,12 @@
 </head>
 <body>
 @php
-    $me       = auth()->user();
-    $shop     = $me->name;
-    $initial  = strtoupper(mb_substr($shop, 0, 1));
-    $newCount = \App\Models\Order::where('vendor_id', $me->id)->whereIn('order_status', ['pending_payment', 'processing'])->count();
-    $logout   = \Illuminate\Support\Facades\Route::has('logout') ? route('logout') : url('logout');
+    $me         = auth()->user();
+    $shop       = $me->name;
+    $initial    = strtoupper(mb_substr($shop, 0, 1));
+    $newCount   = \App\Models\Order::where('vendor_id', $me->id)->whereIn('order_status', ['pending_payment', 'processing'])->count();
+    $unreadChat = \App\Models\Message::where('vendor_id', $me->id)->where('sender_role', 'buyer')->where('is_read', false)->count();
+    $logout     = \Illuminate\Support\Facades\Route::has('logout') ? route('logout') : url('logout');
 @endphp
 
 <div class="shell" id="shell">
@@ -38,6 +39,10 @@
             <a href="{{ route('seller.orders.index', ['status' => 'new']) }}" class="nav-link {{ request()->routeIs('seller.orders.*') ? 'active' : '' }}">
                 <x-seller.icon name="cart" /> <span>New Orders</span>
                 @if ($newCount > 0)<span class="badge">{{ $newCount }}</span>@endif
+            </a>
+            <a href="{{ route('seller.chat.index') }}" class="nav-link {{ request()->routeIs('seller.chat.*') ? 'active' : '' }}">
+                <x-seller.icon name="bell" /> <span>Chat Pembeli</span>
+                @if ($unreadChat > 0)<span class="badge">{{ $unreadChat }}</span>@endif
             </a>
             <a href="{{ route('seller.stock.index') }}" class="nav-link {{ request()->routeIs('seller.stock.*') ? 'active' : '' }}">
                 <x-seller.icon name="stock" /> <span>Manage Stock</span>

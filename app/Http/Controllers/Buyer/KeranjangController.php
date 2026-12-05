@@ -210,6 +210,132 @@ class KeranjangController extends Controller
         ]);
     }
 
+    public function bayar(Request $request, Order $order)
+    {
+        abort_unless($order->buyer_id === auth()->id(), 403);
+
+        $data = $request->validate([
+            'payment_method' => 'required|string|max:50',
+            'proof_file'     => 'required|image|max:2048',
+        ]);
+
+        $path = $request->file('proof_file')->store('bukti-pembayaran', 'public');
+
+        \App\Models\Payment::updateOrCreate(
+            ['order_id' => $order->id],
+            [
+                'payment_method' => $data['payment_method'],
+                'proof_file'     => $path,
+                'payment_date'   => now(),
+            ]
+        );
+
+        $order->update([
+            'payment_status' => 'waiting',
+        ]);
+
+        return back()->with('success', 'Bukti pembayaran berhasil dikirim dan sedang menunggu verifikasi penjual/admin.');
+    }
+
+    public function selesai(Order $order)
+    {
+        abort_unless($order->buyer_id === auth()->id(), 403);
+
+        if ($order->order_status === 'shipped') {
+            $order->update([
+                'order_status' => 'completed',
+            ]);
+        }
+
+        return back()->with('success', 'Terima kasih! Pesanan telah dikonfirmasi selesai.');
+    }
+
+    public function notifikasi()
+    {
+        $notifikasi = [];
+
+        if (auth()->check()) {
+            $orders = Order::with(['items.product', 'vendor'])
+                ->where('buyer_id', auth()->id())
+                ->latest('updated_at')
+                ->get();
+
+            $namaTokoMap = DB::table('toko')->pluck('nama_toko', 'user_id');
+
+            foreach ($orders as $order) {
+                $toko = $namaTokoMap[$order->vendor_id] ?? ($order->vendor->name ?? 'Toko Mitra');
+                $produkUtama = $order->product_summary;
+
+                $info = match (true) {
+                    $order->order_status === 'cancelled' => [
+                        'badge' => 'Dibatalkan',
+                        'judul' => 'Pesanan Dibatalkan',
+                        'pesan' => "Pesanan ({$produkUtama}) telah dibatalkan.",
+                        'warna' => '#b91c1c',
+                        'bg'    => '#fee2e2',
+                    ],
+                    $order->order_status === 'completed' => [
+                        'badge' => 'Selesai',
+                        'judul' => 'Pesanan Selesai',
+                        'pesan' => "Transaksi untuk {$produkUtama} telah selesai. Terima kasih telah berbelanja!",
+                        'warna' => '#166534',
+                        'bg'    => '#dcfce7',
+                    ],
+                    $order->order_status === 'shipped' => [
+                        'badge' => 'Dikirim',
+                        'judul' => 'Pesanan Sedang Dikirim',
+                        'pesan' => "Paket ({$produkUtama}) sedang dalam perjalanan" . ($order->tracking_number ? " dengan No. Resi: {$order->tracking_number}." : '.'),
+                        'warna' => '#075985',
+                        'bg'    => '#e0f2fe',
+                    ],
+                    $order->order_status === 'processing' => [
+                        'badge' => 'Diproses',
+                        'judul' => 'Pembayaran Valid & Pesanan Diproses',
+                        'pesan' => "Pembayaran telah diverifikasi. Penjual sedang menyiapkan {$produkUtama}.",
+                        'warna' => '#1d4ed8',
+                        'bg'    => '#dbeafe',
+                    ],
+                    $order->payment_status === 'rejected' => [
+                        'badge' => 'Pembayaran Ditolak',
+                        'judul' => 'Bukti Pembayaran Ditolak',
+                        'pesan' => "Bukti transfer untuk {$produkUtama} ditolak. Silakan periksa kembali pembayaran Anda.",
+                        'warna' => '#b91c1c',
+                        'bg'    => '#fee2e2',
+                    ],
+                    $order->payment_status === 'waiting' => [
+                        'badge' => 'Menunggu Verifikasi',
+                        'judul' => 'Bukti Pembayaran Diterima',
+                        'pesan' => "Bukti pembayaran untuk {$produkUtama} sedang menunggu verifikasi penjual/admin.",
+                        'warna' => '#92400e',
+                        'bg'    => '#fef3c7',
+                    ],
+                    default => [
+                        'badge' => 'Menunggu Pembayaran',
+                        'judul' => 'Pesanan Berhasil Dibuat',
+                        'pesan' => "Segera selesaikan pembayaran sebesar Rp " . number_format((float) $order->grand_total, 0, ',', '.') . " untuk {$produkUtama}.",
+                        'warna' => '#854d0e',
+                        'bg'    => '#fef9c3',
+                    ],
+                };
+
+                $notifikasi[] = array_merge($info, [
+                    'invoice' => $order->order_number,
+                    'toko'    => $toko,
+                    'waktu'   => $order->updated_at->diffForHumans(),
+                ]);
+            }
+
+            // Simpan waktu terakhir membuka notifikasi agar badge angka reset menjadi 0
+            session(['notif_terakhir_dibaca' => now()]);
+        }
+
+        return view('buyer.notifikasi', [
+            'umum'       => $this->umum(),
+            'kategori'   => self::KATEGORI,
+            'notifikasi' => $notifikasi,
+        ]);
+    }
+
     private function umum(): array
     {
         $p = [];

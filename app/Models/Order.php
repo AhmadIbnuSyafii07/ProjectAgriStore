@@ -23,6 +23,7 @@ class Order extends Model
 
     protected $fillable = [
         'order_number', 'buyer_id', 'vendor_id', 'grand_total',
+        'shipping_address', 'shipping_cost',
         'order_status', 'payment_status', 'tracking_number',
     ];
 

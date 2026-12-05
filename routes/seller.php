@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Seller\ChatController;
 use App\Http\Controllers\Seller\DashboardController;
 use App\Http\Controllers\Seller\OrderController;
 use App\Http\Controllers\Seller\ProductController;
@@ -9,15 +10,6 @@ use App\Http\Controllers\Seller\StockController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-/*
- * Semua route modul Penjual. Dimuat dari routes/web.php dengan:
- *     require __DIR__.'/seller.php';
- */
-
-/*
- * Middleware khusus penjual (sementara ditaruh di sini).
- * Nanti bisa dipindah ke app/Http/Middleware/.
- */
 if (! class_exists('EnsureUserIsVendor')) {
     class EnsureUserIsVendor
     {
@@ -50,6 +42,9 @@ Route::middleware(['auth', EnsureUserIsVendor::class])
         Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');
         Route::patch('orders/{order}/payment', [OrderController::class, 'payment'])->name('orders.payment');
         Route::patch('orders/{order}/ship', [OrderController::class, 'ship'])->name('orders.ship');
+
+        Route::get('chat', [ChatController::class, 'index'])->name('chat.index');
+        Route::post('chat/{buyer}', [ChatController::class, 'kirim'])->name('chat.kirim');
 
         Route::get('stock', [StockController::class, 'index'])->name('stock.index');
         Route::patch('stock/{product}', [StockController::class, 'update'])->name('stock.update');

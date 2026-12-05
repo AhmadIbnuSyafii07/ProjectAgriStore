@@ -49,9 +49,18 @@
             <a href="{{ route('buyer.keranjang') }}" class="bz-act">
                 <x-buyer.icon name="cart" :size="21" /><i class="bz-count">{{ array_sum(session('keranjang', [])) }}</i><span>Keranjang</span>
             </a>
-            <button type="button" class="bz-act" data-soon="Notifikasi pesanan muncul di sini nanti.">
-                <x-buyer.icon name="bell" :size="21" /><i class="bz-count">0</i><span>Notifikasi</span>
-            </button>
+            @php
+                $jmlNotif = 0;
+                if (auth()->check()) {
+                    $terakhirBaca = session('notif_terakhir_dibaca');
+                    $jmlNotif = \App\Models\Order::where('buyer_id', auth()->id())
+                        ->when($terakhirBaca, fn ($q) => $q->where('updated_at', '>', $terakhirBaca))
+                        ->count();
+                }
+            @endphp
+            <a href="{{ route('buyer.notifikasi') }}" class="bz-act">
+                <x-buyer.icon name="bell" :size="21" /><i class="bz-count">{{ $jmlNotif }}</i><span>Notifikasi</span>
+            </a>
         </div>
     </div>
 
@@ -65,7 +74,7 @@
             @auth
                 <a href="{{ route('buyer.pesanan') }}" class="{{ request()->routeIs('buyer.pesanan') ? 'on' : '' }}">Pesanan Saya</a>
             @endauth
-            <button type="button" data-soon="Chat penjual dibuat di tahap berikutnya.">Chat Penjual</button>
+            <a href="{{ route('buyer.chat') }}" class="{{ request()->routeIs('buyer.chat') ? 'on' : '' }}">Chat Penjual</a>
         </div>
     </nav>
 
