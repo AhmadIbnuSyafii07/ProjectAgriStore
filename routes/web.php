@@ -96,6 +96,16 @@ Route::prefix('admin')
         // ---- Konfigurasi & Laporan ----
         Route::get('/konfigurasi', [KonfigurasiController::class, 'index'])->name('konfigurasi');
         Route::put('/konfigurasi', [KonfigurasiController::class, 'update'])->name('konfigurasi.update');
+        Route::get('/konfigurasi/backup', [KonfigurasiController::class, 'backup'])->name('konfigurasi.backup');
+
+        // Master Data: Kategori & Satuan
+        Route::post('/konfigurasi/kategori', [KonfigurasiController::class, 'storeKategori'])->name('konfigurasi.kategori.store');
+        Route::put('/konfigurasi/kategori/{category}', [KonfigurasiController::class, 'updateKategori'])->name('konfigurasi.kategori.update');
+        Route::delete('/konfigurasi/kategori/{category}', [KonfigurasiController::class, 'destroyKategori'])->name('konfigurasi.kategori.destroy');
+
+        Route::post('/konfigurasi/satuan', [KonfigurasiController::class, 'storeSatuan'])->name('konfigurasi.satuan.store');
+        Route::put('/konfigurasi/satuan/{index}', [KonfigurasiController::class, 'updateSatuan'])->name('konfigurasi.satuan.update');
+        Route::delete('/konfigurasi/satuan/{index}', [KonfigurasiController::class, 'destroySatuan'])->name('konfigurasi.satuan.destroy');
 
         Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan');
         Route::get('/laporan/export-excel', [LaporanController::class, 'exportExcel'])->name('laporan.export.excel');
@@ -107,11 +117,6 @@ Route::prefix('admin')
         Route::patch('/transaksi/{id}/setujui', [TransaksiController::class, 'setujui'])->whereNumber('id')->name('transaksi.setujui');
         Route::patch('/transaksi/{id}/tolak', [TransaksiController::class, 'tolak'])->whereNumber('id')->name('transaksi.tolak');
         Route::patch('/transaksi/{id}/batal', [TransaksiController::class, 'batalkan'])->whereNumber('id')->name('transaksi.batal');
-
-        // ---- Placeholder Menu Lain ----
-        foreach ([] as $page) {
-            Route::get("/$page", fn () => redirect()->route('admin.dashboard'))->name($page);
-        }
     });
 
 require __DIR__ . '/seller.php';

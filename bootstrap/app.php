@@ -16,6 +16,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => \App\Http\Middleware\RoleMiddleware::class,
         ]);
 
+        $middleware->web(append: [
+            \App\Http\Middleware\CekModePemeliharaan::class,
+        ]);
+
         $middleware->redirectGuestsTo('/login');
 
         $middleware->redirectUsersTo(function () {

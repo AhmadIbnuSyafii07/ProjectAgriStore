@@ -16,6 +16,7 @@ class Pengaturan extends Model
         'email_dukungan'    => 'support@sawitsupply.com',
         'telepon'           => '',
         'alamat'            => '',
+        'logo_platform'     => '',
         'min_transaksi'     => '10000',
         'biaya_penanganan'  => '2',
         'batas_konfirmasi'  => '24',
@@ -28,6 +29,7 @@ class Pengaturan extends Model
         'aman_captcha'      => '0',
         'aman_ip'           => '0',
         'aman_backup'       => '1',
+        'master_satuan'     => '["Sak","Pcs","Pasang","Liter","Kg","Botol"]',
     ];
 
     /** Semua pengaturan (default + yang sudah tersimpan). */

@@ -11,6 +11,7 @@ use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class KeranjangController extends Controller
 {
@@ -35,7 +36,7 @@ class KeranjangController extends Controller
         $namaTokoMap = DB::table('toko')->pluck('nama_toko', 'user_id');
 
         $items = [];
-        $total = 0;
+        $subtotalBelanja = 0;
 
         foreach ($cart as $id => $qty) {
             if (! isset($products[$id])) {
@@ -48,7 +49,7 @@ class KeranjangController extends Controller
             }
 
             $subtotal = (float) $p->price * $jumlah;
-            $total += $subtotal;
+            $subtotalBelanja += $subtotal;
 
             $namaKategori = $p->category->category_name ?? 'Pupuk';
             $items[] = [
@@ -60,11 +61,18 @@ class KeranjangController extends Controller
             ];
         }
 
+        $aturan = $this->aturanTransaksi();
+        $biayaPenanganan = round($subtotalBelanja * ($aturan['persen_biaya'] / 100));
+        $totalAkhir = $subtotalBelanja + $biayaPenanganan;
+
         return view('buyer.keranjang', [
-            'umum'     => $this->umum(),
-            'kategori' => self::KATEGORI,
-            'items'    => $items,
-            'total'    => $total,
+            'umum'            => $this->umum(),
+            'kategori'        => self::KATEGORI,
+            'items'           => $items,
+            'subtotalBelanja' => $subtotalBelanja,
+            'biayaPenanganan' => $biayaPenanganan,
+            'total'           => $totalAkhir,
+            'aturan'          => $aturan,
         ]);
     }
 
@@ -111,10 +119,19 @@ class KeranjangController extends Controller
 
     public function checkout(Request $request)
     {
+        $aturan = $this->aturanTransaksi();
+        $metodeAktif = array_keys($aturan['metode_pembayaran']);
+
+        if (empty($metodeAktif)) {
+            return back()->with('error', 'Semua metode pembayaran sedang dinonaktifkan oleh admin.');
+        }
+
         $data = $request->validate([
             'shipping_address' => 'required|string|max:500',
-            'payment_method'   => 'required|string|max:50',
+            'payment_method'   => ['required', 'string', Rule::in($metodeAktif)],
             'proof_file'       => 'nullable|image|max:2048',
+        ], [
+            'payment_method.in' => 'Metode pembayaran yang dipilih sedang tidak tersedia.',
         ]);
 
         $cart = session('keranjang', []);
@@ -131,30 +148,43 @@ class KeranjangController extends Controller
             return redirect()->route('buyer.keranjang')->with('error', 'Produk tidak tersedia.');
         }
 
+        // Validasi minimal transaksi berdasarkan konfigurasi sistem
+        $subtotalKeseluruhan = 0;
+        $perVendor = [];
+
+        foreach ($cart as $productId => $qty) {
+            if (! isset($products[$productId])) {
+                continue;
+            }
+            $p = $products[$productId];
+            $jumlah = min((int) $qty, (int) $p->stock);
+            if ($jumlah <= 0) {
+                continue;
+            }
+            $subtotalKeseluruhan += (float) $p->price * $jumlah;
+            $perVendor[$p->vendor_id][] = ['product' => $p, 'qty' => $jumlah];
+        }
+
+        if ($subtotalKeseluruhan < $aturan['min_transaksi']) {
+            return redirect()->route('buyer.keranjang')->with(
+                'error',
+                'Minimal transaksi adalah Rp ' . number_format($aturan['min_transaksi'], 0, ',', '.') . '.'
+            );
+        }
+
         $proofPath = $request->hasFile('proof_file')
             ? $request->file('proof_file')->store('payments', 'public')
             : null;
 
-        DB::transaction(function () use ($cart, $products, $data, $proofPath) {
-            // Kelompokkan item per penjual (vendor_id) karena 1 order = 1 penjual
-            $perVendor = [];
-            foreach ($cart as $productId => $qty) {
-                if (! isset($products[$productId])) {
-                    continue;
-                }
-                $p = $products[$productId];
-                $jumlah = min((int) $qty, (int) $p->stock);
-                if ($jumlah <= 0) {
-                    continue;
-                }
-                $perVendor[$p->vendor_id][] = ['product' => $p, 'qty' => $jumlah];
-            }
-
+        DB::transaction(function () use ($perVendor, $data, $proofPath, $aturan) {
             foreach ($perVendor as $vendorId => $items) {
-                $grandTotal = 0;
+                $subtotalVendor = 0;
                 foreach ($items as $row) {
-                    $grandTotal += (float) $row['product']->price * $row['qty'];
+                    $subtotalVendor += (float) $row['product']->price * $row['qty'];
                 }
+
+                $biayaAdmin = round($subtotalVendor * ($aturan['persen_biaya'] / 100));
+                $grandTotal = $subtotalVendor + $biayaAdmin;
 
                 $order = Order::create([
                     'order_number'     => 'INV-' . now()->format('Ymd') . '-' . strtoupper(Str::random(5)),
@@ -175,7 +205,6 @@ class KeranjangController extends Controller
                         'price_at_purchase' => $row['product']->price,
                     ]);
 
-                    // Kurangi stok produk
                     $row['product']->decrement('stock', $row['qty']);
                 }
 
@@ -207,6 +236,7 @@ class KeranjangController extends Controller
             'kategori'    => self::KATEGORI,
             'orders'      => $orders,
             'namaTokoMap' => $namaTokoMap,
+            'aturan'      => $this->aturanTransaksi(),
         ]);
     }
 
@@ -214,14 +244,19 @@ class KeranjangController extends Controller
     {
         abort_unless($order->buyer_id === auth()->id(), 403);
 
+        $aturan = $this->aturanTransaksi();
+        $metodeAktif = array_keys($aturan['metode_pembayaran']);
+
         $data = $request->validate([
-            'payment_method' => 'required|string|max:50',
+            'payment_method' => ['required', 'string', Rule::in($metodeAktif)],
             'proof_file'     => 'required|image|max:2048',
+        ], [
+            'payment_method.in' => 'Metode pembayaran yang dipilih sedang tidak tersedia.',
         ]);
 
         $path = $request->file('proof_file')->store('bukti-pembayaran', 'public');
 
-        \App\Models\Payment::updateOrCreate(
+        Payment::updateOrCreate(
             ['order_id' => $order->id],
             [
                 'payment_method' => $data['payment_method'],
@@ -325,7 +360,6 @@ class KeranjangController extends Controller
                 ]);
             }
 
-            // Simpan waktu terakhir membuka notifikasi agar badge angka reset menjadi 0
             session(['notif_terakhir_dibaca' => now()]);
         }
 
@@ -334,6 +368,30 @@ class KeranjangController extends Controller
             'kategori'   => self::KATEGORI,
             'notifikasi' => $notifikasi,
         ]);
+    }
+
+    /** Ambil aturan transaksi & metode pembayaran aktif dari Konfigurasi Sistem */
+    private function aturanTransaksi(): array
+    {
+        $p = Pengaturan::semua();
+
+        $metode = [];
+        if (($p['bayar_va'] ?? '1') === '1') {
+            $metode['Transfer Bank'] = 'Transfer Bank (Virtual Account)';
+        }
+        if (($p['bayar_ewallet'] ?? '1') === '1') {
+            $metode['QRIS'] = 'QRIS / E-Wallet (Scan Instan)';
+        }
+        if (($p['bayar_transfer'] ?? '1') === '1') {
+            $metode['COD / Bayar di Tempat'] = 'COD / Transfer Manual di Tempat';
+        }
+
+        return [
+            'min_transaksi'     => (float) ($p['min_transaksi'] ?? 10000),
+            'persen_biaya'      => (float) ($p['biaya_penanganan'] ?? 2),
+            'batas_konfirmasi'  => (int) ($p['batas_konfirmasi'] ?? 24),
+            'metode_pembayaran' => $metode,
+        ];
     }
 
     private function umum(): array

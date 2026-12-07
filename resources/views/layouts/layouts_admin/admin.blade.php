@@ -1,9 +1,17 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+    @php
+        $namaPlatformAdmin = \App\Models\Pengaturan::ambil('nama_platform', 'SawitSupply');
+        $logoPlatformAdmin = \App\Models\Pengaturan::ambil('logo_platform');
+        $logoPlatformAdminUrl = $logoPlatformAdmin ? asset('storage/' . $logoPlatformAdmin) : null;
+    @endphp
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', 'Dashboard') - SawitSupply</title>
+    <title>@yield('title', 'Dashboard') - {{ $namaPlatformAdmin }}</title>
+    @if ($logoPlatformAdminUrl)
+        <link rel="icon" href="{{ $logoPlatformAdminUrl }}">
+    @endif
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -16,8 +24,12 @@
     {{-- SIDEBAR --}}
     <aside class="sidebar">
         <div class="brand">
-            <span class="brand-mark">SS</span>
-            <span class="brand-name">SawitSupply</span>
+            @if ($logoPlatformAdminUrl)
+                <img src="{{ $logoPlatformAdminUrl }}" alt="{{ $namaPlatformAdmin }}" style="width:34px; height:34px; border-radius:10px; object-fit:cover;">
+            @else
+                <span class="brand-mark">SS</span>
+            @endif
+            <span class="brand-name">{{ $namaPlatformAdmin }}</span>
         </div>
 
         @php
@@ -68,7 +80,7 @@
         <header class="topbar v3-topbar">
             <div class="v3-head-title">
                 <h1 class="v3-page-title">@yield('page_title', View::getSection('title', 'Dashboard Super Admin'))</h1>
-                <p class="v3-page-sub">@yield('subtitle', 'Ringkasan aktivitas platform SawitSupply hari ini.')</p>
+                <p class="v3-page-sub">@yield('subtitle', 'Ringkasan aktivitas platform ' . $namaPlatformAdmin . ' hari ini.')</p>
             </div>
 
             <div class="topbar-right">
@@ -89,7 +101,7 @@
             @yield('content')
         </main>
 
-        <footer class="footer">SawitSupply - Bengkel Pemrograman Web - Politeknik Caltex Riau</footer>
+        <footer class="footer">{{ $namaPlatformAdmin }} - Bengkel Pemrograman Web - Politeknik Caltex Riau</footer>
     </div>
 </div>
 </body>

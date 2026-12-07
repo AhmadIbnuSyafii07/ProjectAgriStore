@@ -1,9 +1,16 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+    @php
+        $logoBuyer = \App\Models\Pengaturan::ambil('logo_platform');
+        $logoBuyerUrl = $logoBuyer ? asset('storage/' . $logoBuyer) : null;
+    @endphp
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'Beranda') - {{ $umum['platform'] }}</title>
+    @if ($logoBuyerUrl)
+        <link rel="icon" href="{{ $logoBuyerUrl }}">
+    @endif
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -22,7 +29,11 @@
 <header class="bz-header">
     <div class="bz-wrap bz-head">
         <a class="bz-logo" href="{{ route('buyer.beranda') }}">
-            <span class="bz-logo-mark"><x-buyer.icon name="leaf" :size="20" /></span>
+            @if ($logoBuyerUrl)
+                <img src="{{ $logoBuyerUrl }}" alt="{{ $umum['platform'] }}" style="width:34px; height:34px; border-radius:10px; object-fit:cover;">
+            @else
+                <span class="bz-logo-mark"><x-buyer.icon name="leaf" :size="20" /></span>
+            @endif
             <span>{{ $umum['platform'] }}</span>
         </a>
 
@@ -101,7 +112,12 @@
     <div class="bz-wrap bz-foot-grid">
         <div>
             <a class="bz-logo light" href="{{ route('buyer.beranda') }}">
-                <span class="bz-logo-mark"><x-buyer.icon name="leaf" :size="20" /></span><span>{{ $umum['platform'] }}</span>
+                @if ($logoBuyerUrl)
+                    <img src="{{ $logoBuyerUrl }}" alt="{{ $umum['platform'] }}" style="width:34px; height:34px; border-radius:10px; object-fit:cover;">
+                @else
+                    <span class="bz-logo-mark"><x-buyer.icon name="leaf" :size="20" /></span>
+                @endif
+                <span>{{ $umum['platform'] }}</span>
             </a>
             <p class="bz-foot-text">Pupuk dan peralatan kebun sawit dari banyak penjual terverifikasi, stok dan harga jelas.</p>
         </div>

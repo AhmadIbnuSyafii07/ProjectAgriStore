@@ -13,8 +13,9 @@
     // Kalau ada error validasi, buka tab yang berisi field bermasalah
     $tabError = null;
     $petaTab = [
-        'umum'      => ['nama_platform', 'email_dukungan', 'telepon', 'alamat'],
+        'umum'      => ['nama_platform', 'email_dukungan', 'telepon', 'alamat', 'logo'],
         'transaksi' => ['min_transaksi', 'biaya_penanganan', 'batas_konfirmasi'],
+        'master'    => ['nama'],
     ];
     foreach ($petaTab as $tab => $fields) {
         foreach ($fields as $f) {
@@ -24,16 +25,20 @@
 
     $maint = $aktif('mode_pemeliharaan');
     $jumlahAman = collect(['aman_captcha', 'aman_ip', 'aman_backup'])->filter(fn ($k) => $aktif($k))->count();
+    $logoUrl = !empty($p['logo_platform']) ? asset('storage/' . $p['logo_platform']) : null;
 @endphp
 
 @if (session('success'))
     <div class="alert success">{{ session('success') }}</div>
 @endif
+@if (session('error'))
+    <div class="alert danger">{{ session('error') }}</div>
+@endif
 @if ($errors->any())
-    <div class="alert danger">Ada isian yang belum benar. Periksa kolom yang ditandai merah.</div>
+    <div class="alert danger">{{ $errors->first() }}</div>
 @endif
 
-<form id="konfig-form" method="POST" action="{{ route('admin.konfigurasi.update') }}">
+<form id="konfig-form" method="POST" action="{{ route('admin.konfigurasi.update') }}" enctype="multipart/form-data">
     @csrf
     @method('PUT')
 
@@ -149,11 +154,18 @@
                 <h2 class="k-h">Logo &amp; Favicon</h2>
                 <p class="k-sub">Gambar persegi, minimal 256 × 256 px.</p>
                 <div class="k-drop">
-                    <div class="k-preview v3-k-preview" id="logo-preview"><x-admin.icon name="globe" :size="28" /></div>
+                    <div class="k-preview v3-k-preview" id="logo-preview">
+                        @if ($logoUrl)
+                            <img src="{{ $logoUrl }}" alt="Logo Platform" style="width:100%; height:100%; object-fit:cover; border-radius:inherit;">
+                        @else
+                            <x-admin.icon name="globe" :size="28" />
+                        @endif
+                    </div>
                     <div>
                         <label class="k-btn v3-btn-upload" for="logo-input">Unggah Baru</label>
-                        <input id="logo-input" type="file" accept="image/*" hidden>
-                        <p class="k-hint">Saat ini hanya pratinjau. Penyimpanan file logo diaktifkan nanti.</p>
+                        <input id="logo-input" name="logo" type="file" accept="image/*" hidden>
+                        <p class="k-hint">Format PNG/JPG/WebP maks. 2 MB. Klik Simpan Perubahan setelah memilih file.</p>
+                        @error('logo') <p class="err">{{ $message }}</p> @enderror
                     </div>
                 </div>
             </div>
@@ -259,7 +271,9 @@
                         </label>
                     </div>
                 @endforeach
-                <button type="button" class="k-btn v3-btn-upload mt" data-soon="Backup manual diaktifkan nanti."><x-admin.icon name="database" :size="14" /> Backup Sekarang</button>
+                <a href="{{ route('admin.konfigurasi.backup') }}" class="k-btn v3-btn-upload mt" style="display:inline-flex; align-items:center; gap:6px; text-decoration:none;">
+                    <x-admin.icon name="database" :size="14" /> Backup Sekarang (.SQL)
+                </a>
             </div>
         </div>
     </section>
@@ -267,40 +281,85 @@
     {{-- ---------- TAB: MASTER DATA ---------- --}}
     <section class="k-panel" data-panel="master">
         <div class="k-split even">
-            @foreach ([
-                ['Kategori Produk', 'Dipakai penjual saat menambah produk.',                'tag',    'blue',   $kategori],
-                ['Satuan Produk',   'Contoh: Sak, Pcs, Pasang, Liter. Tampil di kolom stok.', 'layers', 'violet', $satuan],
-            ] as [$judul, $ket, $ikon, $warna, $data])
-                <div class="k-card v3-k-card v3-accent-cyan">
-                    <div class="k-card-head">
-                        <span class="k-ico {{ $warna }}"><x-admin.icon :name="$ikon" :size="18" /></span>
-                        <div class="k-txt"><strong>{{ $judul }}</strong><span>{{ $ket }}</span></div>
-                        <button type="button" class="k-btn v3-btn-upload sm" data-soon="CRUD {{ $judul }} dibuat setelah modul penjual terhubung."><x-admin.icon name="plus" :size="13" /> Tambah</button>
-                    </div>
-
-                    <table class="table compact-md">
-                        <thead>
-                            <tr><th>Nama</th><th>Dipakai</th><th class="center">Aksi</th></tr>
-                        </thead>
-                        <tbody>
-                            @forelse ($data as $row)
-                                <tr>
-                                    <td>{{ $row->nama }}</td>
-                                    <td>{{ $row->produk_count ?? 0 }} produk</td>
-                                    <td class="center">
-                                        <div class="ab-group">
-                                            <button type="button" class="btn v3-btn-edit">Edit</button>
-                                            <button type="button" class="btn v3-btn-del">Hapus</button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr><td colspan="3" class="empty">Belum ada data. Akan terisi saat CRUD {{ strtolower($judul) }} aktif.</td></tr>
-                            @endforelse
-                        </tbody>
-                    </table>
+            {{-- KARTU 1: KATEGORI PRODUK --}}
+            <div class="k-card v3-k-card v3-accent-cyan">
+                <div class="k-card-head">
+                    <span class="k-ico blue"><x-admin.icon name="tag" :size="18" /></span>
+                    <div class="k-txt"><strong>Kategori Produk</strong><span>Dipakai penjual saat menambah produk.</span></div>
+                    <button type="button" class="k-btn v3-btn-upload sm"
+                            onclick="bukaModalMaster('Tambah Kategori Produk', '{{ route('admin.konfigurasi.kategori.store') }}', 'POST', '')">
+                        <x-admin.icon name="plus" :size="13" /> Tambah
+                    </button>
                 </div>
-            @endforeach
+
+                <table class="table compact-md">
+                    <thead>
+                        <tr><th>Nama</th><th>Dipakai</th><th class="center">Aksi</th></tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($kategori as $row)
+                            <tr>
+                                <td>{{ $row->nama }}</td>
+                                <td>{{ $row->produk_count ?? 0 }} produk</td>
+                                <td class="center">
+                                    <div class="ab-group">
+                                        <button type="button" class="btn v3-btn-edit"
+                                                onclick="bukaModalMaster('Edit Kategori Produk', '{{ route('admin.konfigurasi.kategori.update', $row->id) }}', 'PUT', @js($row->nama))">
+                                            Edit
+                                        </button>
+                                        <button type="button" class="btn v3-btn-del"
+                                                onclick="hapusMaster('{{ route('admin.konfigurasi.kategori.destroy', $row->id) }}', 'kategori {{ $row->nama }}')">
+                                            Hapus
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="3" class="empty">Belum ada kategori produk.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            {{-- KARTU 2: SATUAN PRODUK --}}
+            <div class="k-card v3-k-card v3-accent-cyan">
+                <div class="k-card-head">
+                    <span class="k-ico violet"><x-admin.icon name="layers" :size="18" /></span>
+                    <div class="k-txt"><strong>Satuan Produk</strong><span>Contoh: Sak, Pcs, Pasang, Liter. Tampil di kolom stok.</span></div>
+                    <button type="button" class="k-btn v3-btn-upload sm"
+                            onclick="bukaModalMaster('Tambah Satuan Produk', '{{ route('admin.konfigurasi.satuan.store') }}', 'POST', '')">
+                        <x-admin.icon name="plus" :size="13" /> Tambah
+                    </button>
+                </div>
+
+                <table class="table compact-md">
+                    <thead>
+                        <tr><th>Nama</th><th>Status</th><th class="center">Aksi</th></tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($satuan as $row)
+                            <tr>
+                                <td>{{ $row->nama }}</td>
+                                <td>Aktif</td>
+                                <td class="center">
+                                    <div class="ab-group">
+                                        <button type="button" class="btn v3-btn-edit"
+                                                onclick="bukaModalMaster('Edit Satuan Produk', '{{ route('admin.konfigurasi.satuan.update', $row->id) }}', 'PUT', @js($row->nama))">
+                                            Edit
+                                        </button>
+                                        <button type="button" class="btn v3-btn-del"
+                                                onclick="hapusMaster('{{ route('admin.konfigurasi.satuan.destroy', $row->id) }}', 'satuan {{ $row->nama }}')">
+                                            Hapus
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="3" class="empty">Belum ada satuan produk.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </div>
     </section>
 
@@ -310,6 +369,31 @@
         <button type="reset" class="k-btn ghost-dark">Reset</button>
         <button type="submit" class="btn add lg v3-btn-add"><x-admin.icon name="save" :size="14" /> Simpan Perubahan</button>
     </div>
+</form>
+
+{{-- MODAL TAMBAH / EDIT MASTER DATA --}}
+<div id="modal-master" style="display:none; position:fixed; inset:0; background:rgba(9,11,23,.72); backdrop-filter:blur(6px); z-index:999; align-items:center; justify-content:center; padding:16px;">
+    <div style="width:100%; max-width:420px; background:#191d36; border:1px solid rgba(255,255,255,.14); border-radius:18px; padding:24px; color:#f8fafc; box-shadow:0 24px 60px rgba(0,0,0,.5);">
+        <h3 id="modal-master-title" style="font-size:17px; font-weight:700; margin-bottom:14px;">Tambah Data</h3>
+        <form id="form-master" method="POST" action="">
+            @csrf
+            <input type="hidden" name="_method" id="form-master-method" value="POST">
+            <div class="field v3-field" style="margin-bottom:16px;">
+                <label for="input-master-nama">Nama</label>
+                <input id="input-master-nama" name="nama" required placeholder="Masukkan nama...">
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+                <button type="button" class="k-btn v3-btn-ghost" onclick="tutupModalMaster()">Batal</button>
+                <button type="submit" class="btn add v3-btn-add">Simpan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{{-- FORM HAPUS TERSEMBUNYI UNTUK MASTER DATA --}}
+<form id="form-master-delete" method="POST" action="" style="display:none;">
+    @csrf
+    @method('DELETE')
 </form>
 
 <div class="k-toast v3-toast" id="toast"></div>
@@ -378,10 +462,36 @@
             box.innerHTML = '';
             var img = document.createElement('img');
             img.src = e.target.result;
+            img.style.width = '100%';
+            img.style.height = '100%';
+            img.style.objectFit = 'cover';
+            img.style.borderRadius = 'inherit';
             box.appendChild(img);
+            bar.classList.add('show');
         };
         r.readAsDataURL(file.files[0]);
     });
 })();
+
+function bukaModalMaster(judul, actionUrl, method, nilaiAwal) {
+    document.getElementById('modal-master-title').textContent = judul;
+    document.getElementById('form-master').action = actionUrl;
+    document.getElementById('form-master-method').value = method;
+    var input = document.getElementById('input-master-nama');
+    input.value = nilaiAwal || '';
+    document.getElementById('modal-master').style.display = 'flex';
+    setTimeout(function () { input.focus(); }, 50);
+}
+
+function tutupModalMaster() {
+    document.getElementById('modal-master').style.display = 'none';
+}
+
+function hapusMaster(actionUrl, label) {
+    if (!confirm('Yakin ingin menghapus ' + label + '?')) return;
+    var formDel = document.getElementById('form-master-delete');
+    formDel.action = actionUrl;
+    formDel.submit();
+}
 </script>
 @endsection

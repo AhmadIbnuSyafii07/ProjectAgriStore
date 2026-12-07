@@ -19,6 +19,12 @@
             <a href="{{ route('buyer.katalog') }}" class="bz-btn">Mulai Belanja di Katalog</a>
         </div>
     @else
+        @php
+            $memenuhiMinimal = $subtotalBelanja >= $aturan['min_transaksi'];
+            $kurangMinimal   = max(0, $aturan['min_transaksi'] - $subtotalBelanja);
+            $metodeAktif     = $aturan['metode_pembayaran'];
+        @endphp
+
         <div style="display:grid; grid-template-columns: 1.6fr 1fr; gap:24px; align-items:start;">
             <div style="background:#fff; border:1px solid #e7e2d8; border-radius:16px; padding:20px;">
                 @foreach ($items as $row)
@@ -60,58 +66,89 @@
 
             <div style="background:#fff; border:1px solid #e7e2d8; border-radius:16px; padding:22px;">
                 <h3 style="font-size:18px; margin-bottom:14px;">Ringkasan &amp; Checkout</h3>
-                <div style="display:flex; justify-content:space-between; margin-bottom:16px; padding-bottom:14px; border-bottom:1px solid #f0ece3;">
-                    <span style="color:#6b665c;">Total Belanja</span>
+
+                <div style="display:flex; justify-content:space-between; font-size:14px; margin-bottom:8px;">
+                    <span style="color:#6b665c;">Subtotal Produk</span>
+                    <span>Rp {{ number_format($subtotalBelanja, 0, ',', '.') }}</span>
+                </div>
+
+                <div style="display:flex; justify-content:space-between; font-size:14px; margin-bottom:12px;">
+                    <span style="color:#6b665c;">Biaya Penanganan ({{ rtrim(rtrim(number_format($aturan['persen_biaya'], 2, '.', ''), '0'), '.') }}%)</span>
+                    <span>Rp {{ number_format($biayaPenanganan, 0, ',', '.') }}</span>
+                </div>
+
+                <div style="display:flex; justify-content:space-between; margin-bottom:16px; padding-top:12px; padding-bottom:14px; border-top:1px solid #f0ece3; border-bottom:1px solid #f0ece3;">
+                    <span style="font-weight:600; color:#1f1d18;">Total Tagihan</span>
                     <strong style="font-size:18px; color:#1f1d18;">Rp {{ number_format($total, 0, ',', '.') }}</strong>
                 </div>
 
+                @if (! $memenuhiMinimal)
+                    <div style="background:#fef3c7; border:1px solid #fde68a; color:#92400e; padding:12px 14px; border-radius:10px; font-size:13px; margin-bottom:14px;">
+                        Minimal belanja di {{ $umum['platform'] }} adalah <strong>Rp {{ number_format($aturan['min_transaksi'], 0, ',', '.') }}</strong>.
+                        Tambahkan produk senilai <strong>Rp {{ number_format($kurangMinimal, 0, ',', '.') }}</strong> lagi untuk melanjutkan checkout.
+                    </div>
+                @endif
+
                 @auth
-                    <form method="POST" action="{{ route('buyer.checkout') }}" enctype="multipart/form-data">
-                        @csrf
-                        <div style="margin-bottom:12px;">
-                            <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Alamat Pengiriman Kebun / Rumah *</label>
-                            <textarea name="shipping_address" rows="3" required placeholder="Masukkan alamat lengkap pengiriman..."
-                                      style="width:100%; padding:10px; border:1px solid #d6d0c4; border-radius:10px; font-family:inherit;">{{ old('shipping_address') }}</textarea>
+                    @if (empty($metodeAktif))
+                        <div style="background:#fee2e2; color:#991b1b; padding:12px 14px; border-radius:10px; font-size:13px;">
+                            Seluruh metode pembayaran sedang dinonaktifkan sementara oleh admin.
                         </div>
-
-                        <div style="margin-bottom:12px;">
-                            <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Metode Pembayaran *</label>
-                            <select id="metodeBayar" name="payment_method" required style="width:100%; padding:10px; border:1px solid #d6d0c4; border-radius:10px;">
-                                <option value="Transfer Bank">Transfer Bank (Virtual Account)</option>
-                                <option value="QRIS">QRIS (Scan Instan)</option>
-                                <option value="COD / Bayar di Tempat">COD / Bayar di Tempat</option>
-                            </select>
-                        </div>
-
-                        <div id="infoTransfer" style="background:#faf8f4; border:1px solid #e7e2d8; border-radius:12px; padding:12px 14px; margin-bottom:12px;">
-                            <div style="font-size:12px; font-weight:600; color:#854d0e; margin-bottom:4px;">BRI Virtual Account (Rekening Bersama SawitSupply)</div>
-                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                                <strong id="noVaText" style="font-size:16px; letter-spacing:0.5px; color:#1f1d18;">880120001998827</strong>
-                                <button type="button" onclick="salinVa()" style="padding:4px 10px; font-size:12px; border:1px solid #d6d0c4; background:#fff; border-radius:6px; cursor:pointer;">Salin</button>
+                    @else
+                        <form method="POST" action="{{ route('buyer.checkout') }}" enctype="multipart/form-data">
+                            @csrf
+                            <div style="margin-bottom:12px;">
+                                <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Alamat Pengiriman Kebun / Rumah *</label>
+                                <textarea name="shipping_address" rows="3" required placeholder="Masukkan alamat lengkap pengiriman..."
+                                          style="width:100%; padding:10px; border:1px solid #d6d0c4; border-radius:10px; font-family:inherit;">{{ old('shipping_address') }}</textarea>
                             </div>
-                            <div style="font-size:12px; color:#6b665c; margin-top:4px;">a.n. PT SawitSupply Indonesia · Nominal: <strong>Rp {{ number_format($total, 0, ',', '.') }}</strong></div>
-                        </div>
 
-                        <div id="infoQris" style="display:none; background:#faf8f4; border:1px solid #e7e2d8; border-radius:12px; padding:14px; margin-bottom:12px; text-align:center;">
-                            <div style="font-size:12px; font-weight:600; color:#1f1d18; margin-bottom:8px;">Scan QRIS SawitSupply Official</div>
-                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=170x170&data=SAWIT-SUPPLY-QRIS-{{ (int)$total }}"
-                                 alt="QRIS Pembayaran" style="width:160px; height:160px; border-radius:8px; border:1px solid #e7e2d8; background:#fff; padding:6px;">
-                            <div style="font-size:12px; color:#6b665c; margin-top:8px;">Mendukung GoPay, OVO, DANA, ShopeePay, &amp; Mobile Banking</div>
-                        </div>
+                            <div style="margin-bottom:12px;">
+                                <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Metode Pembayaran *</label>
+                                <select id="metodeBayar" name="payment_method" required style="width:100%; padding:10px; border:1px solid #d6d0c4; border-radius:10px;">
+                                    @foreach ($metodeAktif as $val => $label)
+                                        <option value="{{ $val }}">{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
 
-                        <div id="infoCod" style="display:none; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:12px 14px; margin-bottom:12px; font-size:13px; color:#166534;">
-                            Siapkan uang tunai pas sebesar <strong>Rp {{ number_format($total, 0, ',', '.') }}</strong> saat kurir mengantarkan pesanan ke lokasi Anda.
-                        </div>
+                            @if (isset($metodeAktif['Transfer Bank']))
+                                <div id="infoTransfer" style="background:#faf8f4; border:1px solid #e7e2d8; border-radius:12px; padding:12px 14px; margin-bottom:12px;">
+                                    <div style="font-size:12px; font-weight:600; color:#854d0e; margin-bottom:4px;">BRI Virtual Account (Rekening Bersama SawitSupply)</div>
+                                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                                        <strong id="noVaText" style="font-size:16px; letter-spacing:0.5px; color:#1f1d18;">880120001998827</strong>
+                                        <button type="button" onclick="salinVa()" style="padding:4px 10px; font-size:12px; border:1px solid #d6d0c4; background:#fff; border-radius:6px; cursor:pointer;">Salin</button>
+                                    </div>
+                                    <div style="font-size:12px; color:#6b665c; margin-top:4px;">a.n. PT SawitSupply Indonesia · Nominal: <strong>Rp {{ number_format($total, 0, ',', '.') }}</strong></div>
+                                </div>
+                            @endif
 
-                        <div id="blokBukti" style="margin-bottom:16px;">
-                            <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Upload Bukti Transfer / Screenshot QRIS (Bisa menyusul di Pesanan Saya)</label>
-                            <input type="file" name="proof_file" accept="image/*" style="font-size:13px;">
-                        </div>
+                            @if (isset($metodeAktif['QRIS']))
+                                <div id="infoQris" style="display:none; background:#faf8f4; border:1px solid #e7e2d8; border-radius:12px; padding:14px; margin-bottom:12px; text-align:center;">
+                                    <div style="font-size:12px; font-weight:600; color:#1f1d18; margin-bottom:8px;">Scan QRIS SawitSupply Official</div>
+                                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=170x170&data=SAWIT-SUPPLY-QRIS-{{ (int)$total }}"
+                                         alt="QRIS Pembayaran" style="width:160px; height:160px; border-radius:8px; border:1px solid #e7e2d8; background:#fff; padding:6px;">
+                                    <div style="font-size:12px; color:#6b665c; margin-top:8px;">Mendukung GoPay, OVO, DANA, ShopeePay, &amp; Mobile Banking</div>
+                                </div>
+                            @endif
 
-                        <button type="submit" style="width:100%; padding:12px; background:#4a3520; color:#fff; border:none; border-radius:10px; font-weight:600; cursor:pointer;">
-                            Buat Pesanan Sekarang
-                        </button>
-                    </form>
+                            @if (isset($metodeAktif['COD / Bayar di Tempat']))
+                                <div id="infoCod" style="display:none; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:12px 14px; margin-bottom:12px; font-size:13px; color:#166534;">
+                                    Siapkan uang tunai pas sebesar <strong>Rp {{ number_format($total, 0, ',', '.') }}</strong> saat kurir mengantarkan pesanan ke lokasi Anda.
+                                </div>
+                            @endif
+
+                            <div id="blokBukti" style="margin-bottom:12px;">
+                                <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Upload Bukti Transfer / Screenshot QRIS (Maks. {{ $aturan['batas_konfirmasi'] }} jam setelah pesan)</label>
+                                <input type="file" name="proof_file" accept="image/*" style="font-size:13px;">
+                            </div>
+
+                            <button type="submit" @disabled(! $memenuhiMinimal)
+                                    style="width:100%; padding:12px; background:{{ $memenuhiMinimal ? '#4a3520' : '#a8a29e' }}; color:#fff; border:none; border-radius:10px; font-weight:600; cursor:{{ $memenuhiMinimal ? 'pointer' : 'not-allowed' }};">
+                                Buat Pesanan Sekarang
+                            </button>
+                        </form>
+                    @endif
                 @else
                     <p style="font-size:14px; color:#6b665c; margin-bottom:12px;">Silakan masuk ke akun pembeli terlebih dahulu untuk menyelesaikan pesanan.</p>
                     <a href="{{ route('login') }}" style="display:block; text-align:center; padding:12px; background:#4a3520; color:#fff; border-radius:10px; font-weight:600; text-decoration:none;">
@@ -130,10 +167,15 @@
 
     function updateMetode() {
         var v = sel.value;
-        document.getElementById('infoTransfer').style.display = (v === 'Transfer Bank') ? 'block' : 'none';
-        document.getElementById('infoQris').style.display     = (v === 'QRIS') ? 'block' : 'none';
-        document.getElementById('infoCod').style.display      = (v.indexOf('COD') !== -1) ? 'block' : 'none';
-        document.getElementById('blokBukti').style.display    = (v.indexOf('COD') !== -1) ? 'none' : 'block';
+        var elTf   = document.getElementById('infoTransfer');
+        var elQris = document.getElementById('infoQris');
+        var elCod  = document.getElementById('infoCod');
+        var elBkt  = document.getElementById('blokBukti');
+
+        if (elTf)   elTf.style.display   = (v === 'Transfer Bank') ? 'block' : 'none';
+        if (elQris) elQris.style.display = (v === 'QRIS') ? 'block' : 'none';
+        if (elCod)  elCod.style.display  = (v.indexOf('COD') !== -1) ? 'block' : 'none';
+        if (elBkt)  elBkt.style.display  = (v.indexOf('COD') !== -1) ? 'none' : 'block';
     }
 
     sel.addEventListener('change', updateMetode);

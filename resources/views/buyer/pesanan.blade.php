@@ -41,9 +41,17 @@
 
             {{-- Form Bayar & Upload Bukti jika status masih UNPAID atau REJECTED --}}
             @if (in_array($order->payment_status, ['unpaid', 'rejected'], true) && $order->order_status !== 'cancelled')
+                @php
+                    $batasBayar = $order->created_at->copy()->addHours($aturan['batas_konfirmasi'] ?? 24);
+                @endphp
                 <div style="margin-top:14px; padding:14px 16px; background:#faf8f4; border:1px dashed #d6d0c4; border-radius:12px;">
-                    <div style="font-size:13px; font-weight:600; color:#854d0e; margin-bottom:8px;">
-                        {{ $order->payment_status === 'rejected' ? 'Bukti sebelumnya ditolak. Silakan unggah ulang bukti transfer:' : 'Selesaikan Pembayaran Anda:' }}
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+                        <span style="font-size:13px; font-weight:600; color:#854d0e;">
+                            {{ $order->payment_status === 'rejected' ? 'Bukti sebelumnya ditolak. Silakan unggah ulang bukti transfer:' : 'Selesaikan Pembayaran Anda:' }}
+                        </span>
+                        <span style="font-size:12px; color:#b91c1c; font-weight:600;">
+                            Batas waktu: {{ $batasBayar->format('d M Y H:i') }} WIB ({{ $aturan['batas_konfirmasi'] ?? 24 }} jam)
+                        </span>
                     </div>
                     <div style="font-size:13px; color:#4b463d; margin-bottom:10px;">
                         Transfer ke <strong>BRI VA: 880120001998827</strong> (a.n. PT SawitSupply Indonesia) atau scan QRIS sebesar <strong>Rp {{ number_format($order->grand_total, 0, ',', '.') }}</strong>.
@@ -51,8 +59,9 @@
                     <form method="POST" action="{{ route('buyer.pesanan.bayar', $order->id) }}" enctype="multipart/form-data" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                         @csrf
                         <select name="payment_method" style="padding:7px 10px; border:1px solid #d6d0c4; border-radius:8px; font-size:13px;">
-                            <option value="Transfer Bank">Transfer Bank (VA)</option>
-                            <option value="QRIS">QRIS</option>
+                            @foreach ($aturan['metode_pembayaran'] as $val => $label)
+                                <option value="{{ $val }}">{{ $label }}</option>
+                            @endforeach
                         </select>
                         <input type="file" name="proof_file" accept="image/*" required style="font-size:13px;">
                         <button type="submit" style="padding:8px 14px; background:#4a3520; color:#fff; border:none; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer;">
