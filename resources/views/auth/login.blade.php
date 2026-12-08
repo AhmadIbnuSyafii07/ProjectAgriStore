@@ -1,9 +1,17 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+    @php
+        $namaPlatform = \App\Models\Pengaturan::ambil('nama_platform', 'SawitSupply');
+        $logoPlatform = \App\Models\Pengaturan::ambil('logo_platform');
+        $logoUrl      = $logoPlatform ? asset('storage/' . $logoPlatform) : null;
+    @endphp
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Masuk - AgriStore</title>
+    <title>Masuk - {{ $namaPlatform }}</title>
+    @if ($logoUrl)
+        <link rel="icon" href="{{ $logoUrl }}">
+    @endif
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -65,7 +73,6 @@
             isolation: isolate;
         }
 
-        /* Pola kisi menyerupai batang sawit */
         .lattice {
             position: absolute;
             inset: 0;
@@ -93,6 +100,13 @@
             place-items: center;
         }
         .brand-mark svg { width: 20px; height: 20px; stroke: var(--forest); }
+        .brand-logo {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            object-fit: cover;
+            background: #fff;
+        }
         .brand-name {
             font-family: var(--font-display);
             font-weight: 600;
@@ -318,14 +332,18 @@
             </svg>
         </div>
 
-        <a href="{{ route('buyer.beranda') }}" class="brand" aria-label="SawitSupply, ke beranda">
-            <span class="brand-mark">
-                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M11 20A7 7 0 0 1 4 13c0-5 4-9 16-9 0 12-4 16-9 16z"/>
-                    <path d="M4 20c3-6 7-9 12-11"/>
-                </svg>
-            </span>
-            <span class="brand-name">SawitSupply</span>
+        <a href="{{ route('buyer.beranda') }}" class="brand" aria-label="{{ $namaPlatform }}, ke beranda">
+            @if ($logoUrl)
+                <img src="{{ $logoUrl }}" alt="{{ $namaPlatform }}" class="brand-logo">
+            @else
+                <span class="brand-mark">
+                    <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M11 20A7 7 0 0 1 4 13c0-5 4-9 16-9 0 12-4 16-9 16z"/>
+                        <path d="M4 20c3-6 7-9 12-11"/>
+                    </svg>
+                </span>
+            @endif
+            <span class="brand-name">{{ $namaPlatform }}</span>
         </a>
 
         <div class="aside-body">
@@ -406,7 +424,7 @@
             </div>
         </div>
 
-        <p class="foot">&copy; {{ date('Y') }} SawitSupply</p>
+        <p class="foot">&copy; {{ date('Y') }} {{ $namaPlatform }}</p>
     </main>
 </div>
 

@@ -12,7 +12,7 @@ class CekModePemeliharaan
 {
     public function handle(Request $request, Closure $next): Response
     {
-        // Lewati jika tabel pengaturan belum siap (misal saat migrasi awal)
+        // Lewati jika tabel pengaturan belum siap
         if (! Schema::hasTable('pengaturan')) {
             return $next($request);
         }
@@ -22,12 +22,12 @@ class CekModePemeliharaan
             return $next($request);
         }
 
-        // Izinkan rute login/logout dan seluruh area admin agar Super Admin tidak terkunci keluar
-        if ($request->is('login', 'logout', 'admin', 'admin/*', 'up')) {
+        // Izinkan rute login, logout, area admin, aset storage, dan health-check
+        if ($request->is('login', 'login/*', 'logout', 'admin', 'admin/*', 'storage/*', 'up')) {
             return $next($request);
         }
 
-        // Izinkan pengguna yang login sebagai admin
+        // Izinkan pengguna yang login sebagai Super Admin
         if ($request->user()?->role === 'admin') {
             return $next($request);
         }

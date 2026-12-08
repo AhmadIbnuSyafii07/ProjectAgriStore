@@ -1,5 +1,5 @@
 /* =========================================================
-   SAWITSUPPLY ADMIN MODERN V3 — DARK GLASSMORPHISM (TAHAP 1)
+   SAWITSUPPLY ADMIN MODERN V3 — DARK GLASSMORPHISM (RAPI & PROPORSIONAL)
    ========================================================= */
 :root {
     --bg: #0f1225;
@@ -14,34 +14,49 @@
     --shadow: 0 12px 32px rgba(5, 8, 20, 0.45);
 }
 
+html {
+    font-size: 16px;
+}
+
 body {
     background: var(--bg-gradient);
     background-attachment: fixed;
     color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
 }
 
-/* ---------- Sidebar Gelap Glass ---------- */
+/* ---------- Sidebar Gelap Glass (Rapi, Rapat di Atas, Sticky) ---------- */
 .sidebar {
-    width: 245px;
-    background: rgba(16, 19, 38, 0.92);
+    width: 265px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    background: rgba(16, 19, 38, 0.94);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     border-right: 1px solid var(--border);
-    padding: 22px 14px;
+    padding: 24px 16px 20px;
+    display: flex;
+    flex-direction: column;
 }
 
 .brand {
-    padding: 0 8px 22px;
-    gap: 11px;
+    display: flex;
+    align-items: center;
+    padding: 4px 10px 22px;
+    gap: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    margin-bottom: 18px;
 }
 
 .brand-mark {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
     background: linear-gradient(135deg, #38bdf8, #818cf8);
     color: #fff;
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 700;
     letter-spacing: 0;
     display: grid;
@@ -50,32 +65,50 @@ body {
 }
 
 .brand-name {
-    font-size: 17px;
+    font-size: 19.5px;
     font-weight: 700;
     letter-spacing: -0.3px;
+    color: #ffffff;
 }
 
 .menu {
-    gap: 5px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 6px;
+    flex: 1;
+    overflow-y: auto;
 }
 
 .menu a {
-    color: #94a3b8;
-    padding: 10px 14px;
-    border-radius: 11px;
+    display: flex;
+    align-items: center;
+    color: #cbd5e1;
+    font-size: 14.5px;
     font-weight: 500;
+    padding: 12px 15px;
+    gap: 13px;
+    border-radius: 11px;
+    border: 1px solid transparent;
     transition: all 0.18s ease;
+}
+
+.menu a svg {
+    width: 19px;
+    height: 19px;
+    flex-shrink: 0;
 }
 
 .menu a:hover {
     background: rgba(255, 255, 255, 0.06);
-    color: #fff;
+    color: #ffffff;
 }
 
 .menu a.active {
     background: linear-gradient(90deg, rgba(99, 102, 241, 0.42), rgba(139, 92, 246, 0.25));
-    border: 1px solid rgba(129, 140, 248, 0.35);
+    border-color: rgba(129, 140, 248, 0.38);
     color: #ffffff;
+    font-weight: 600;
     box-shadow: 0 4px 16px rgba(99, 102, 241, 0.22);
 }
 
@@ -83,10 +116,19 @@ body {
     color: #a5b4fc;
 }
 
+.menu-badge {
+    margin-left: auto;
+    font-size: 11.5px;
+    font-weight: 700;
+    min-width: 21px;
+    height: 21px;
+    border-radius: 999px;
+}
+
 /* Profil & Logout di Bawah Sidebar */
 .sidebar-bottom {
     margin-top: auto;
-    padding-top: 14px;
+    padding-top: 16px;
     border-top: 1px solid var(--border);
     display: flex;
     flex-direction: column;
@@ -97,22 +139,38 @@ body {
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid var(--border);
     border-radius: 12px;
-    padding: 10px 11px;
+    padding: 11px 12px;
     margin-bottom: 0;
 }
 
 .sidebar-bottom .avatar {
+    width: 38px;
+    height: 38px;
+    font-size: 14.5px;
     background: linear-gradient(135deg, #38bdf8, #8b5cf6);
 }
 
-.sidebar-bottom .logout button {
+.sidebar-bottom .user-card strong {
+    font-size: 13.5px;
+    color: #ffffff;
+}
+
+.sidebar-bottom .user-card small {
+    font-size: 11.5px;
     color: #94a3b8;
-    padding: 9px 12px;
+}
+
+.sidebar-bottom .logout button {
+    color: #cbd5e1;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 10px 14px;
+    gap: 12px;
     border-radius: 10px;
 }
 
 .sidebar-bottom .logout button:hover {
-    background: rgba(239, 68, 68, 0.14);
+    background: rgba(239, 68, 68, 0.15);
     color: #fca5a5;
 }
 
@@ -120,7 +178,7 @@ body {
 .topbar.v3-topbar {
     background: transparent;
     border-bottom: 0;
-    padding: 22px 28px 10px;
+    padding: 24px 32px 12px;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -129,28 +187,28 @@ body {
 }
 
 .v3-page-title {
-    font-size: 23px;
+    font-size: 25px;
     font-weight: 700;
     color: #ffffff;
     letter-spacing: -0.4px;
 }
 
 .v3-page-sub {
-    font-size: 12.5px;
+    font-size: 13.5px;
     color: var(--muted);
-    margin-top: 3px;
+    margin-top: 4px;
 }
 
 .v3-date {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    font-size: 12px;
+    gap: 8px;
+    font-size: 13px;
     font-weight: 500;
     color: #cbd5e1;
     background: rgba(30, 35, 66, 0.78);
     border: 1px solid var(--border);
-    padding: 8px 14px;
+    padding: 9px 15px;
     border-radius: 11px;
     backdrop-filter: blur(10px);
 }
@@ -159,15 +217,15 @@ body {
     background: rgba(30, 35, 66, 0.78);
     border: 1px solid var(--border);
     border-radius: 11px;
-    padding: 0 10px;
+    padding: 0 11px;
     align-items: center;
 }
 
 .v3-topbar .search button {
     background: transparent;
     color: #94a3b8;
-    width: 26px;
-    height: 34px;
+    width: 28px;
+    height: 36px;
     border-radius: 0;
 }
 
@@ -180,7 +238,8 @@ body {
     background: transparent;
     border: 0;
     color: #f1f5f9;
-    width: 185px;
+    font-size: 13px;
+    width: 205px;
     padding: 8px 6px;
 }
 
@@ -189,8 +248,8 @@ body {
 }
 
 .v3-topbar .bell {
-    width: 36px;
-    height: 36px;
+    width: 38px;
+    height: 38px;
     border-radius: 11px;
     background: rgba(30, 35, 66, 0.78);
     border: 1px solid var(--border);
@@ -201,8 +260,9 @@ body {
     top: -4px;
     right: -4px;
     background: #ef4444;
-    width: 15px;
-    height: 15px;
+    width: 16px;
+    height: 16px;
+    font-size: 9.5px;
     font-weight: 700;
 }
 
@@ -212,23 +272,27 @@ body {
 }
 
 .v3-topbar .profile i {
-    width: 34px;
-    height: 34px;
-    font-size: 13px;
+    width: 36px;
+    height: 36px;
+    font-size: 13.5px;
     font-weight: 600;
     background: linear-gradient(135deg, #38bdf8, #a855f7);
     box-shadow: 0 4px 12px rgba(168, 85, 247, 0.35);
 }
 
+.content {
+    padding: 22px 32px;
+}
+
 /* ---------- 4 Kartu KPI Gradasi + Sparkline ---------- */
 .stats.v3-stats {
     gap: 18px;
-    margin-bottom: 20px;
+    margin-bottom: 22px;
 }
 
 .stat.v3-stat {
     border-radius: 16px;
-    padding: 18px 20px;
+    padding: 19px 21px;
     border: 1px solid rgba(255, 255, 255, 0.16);
     box-shadow: 0 10px 26px rgba(5, 8, 22, 0.35);
     transition: transform 0.2s ease, box-shadow 0.2s ease;
@@ -243,6 +307,10 @@ body {
 .stat.v3-stat.blue   { background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%); }
 .stat.v3-stat.orange { background: linear-gradient(135deg, #f97316 0%, #f59e0b 100%); }
 
+.stat.v3-stat .stat-title {
+    font-size: 15px;
+}
+
 .stat.v3-stat .stat-icon {
     background: rgba(255, 255, 255, 0.2);
     backdrop-filter: blur(6px);
@@ -250,14 +318,15 @@ body {
 }
 
 .stat.v3-stat .stat-value {
-    font-size: 30px;
+    font-size: 31px;
     font-weight: 700;
-    margin: 4px 0;
+    margin: 5px 0;
 }
 
-.stat.v3-stat .stat-meta span {
-    font-size: 11px;
-    color: rgba(255, 255, 255, 0.9);
+.stat.v3-stat .stat-meta span,
+.stat.v3-stat .stat-foot > div {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.92);
 }
 
 /* ---------- Kartu Glassmorphism (Tabel & Grafik) ---------- */
@@ -267,36 +336,41 @@ body {
     -webkit-backdrop-filter: blur(18px);
     border: 1px solid var(--border);
     border-radius: 18px;
-    padding: 20px 22px;
+    padding: 21px 23px;
     box-shadow: var(--shadow);
     color: var(--text);
 }
 
 .card-title {
-    font-size: 15px;
+    font-size: 16.5px;
     font-weight: 600;
     color: #ffffff;
 }
 
 .table th {
     background: rgba(255, 255, 255, 0.04);
-    color: #94a3b8;
-    font-size: 11px;
+    color: #cbd5e1;
+    font-size: 12px;
     font-weight: 600;
-    padding: 11px 12px;
+    padding: 12px 14px;
     border-bottom: 1px solid var(--border);
 }
 
 .table td {
-    padding: 13px 12px;
-    font-size: 12.5px;
+    padding: 14px;
+    font-size: 13.5px;
     color: #e2e8f0;
     border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
 
-.table.compact td {
+.table.compact th {
     font-size: 11.5px;
-    padding: 11px 9px;
+    padding: 10px;
+}
+
+.table.compact td {
+    font-size: 13px;
+    padding: 12px 10px;
 }
 
 .inv-code {
@@ -310,7 +384,8 @@ body {
 }
 
 .empty, .chart-empty {
-    color: #64748b !important;
+    color: #94a3b8 !important;
+    font-size: 13.5px !important;
     border-bottom-color: rgba(255, 255, 255, 0.06);
 }
 
@@ -319,10 +394,10 @@ body {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 5px;
-    padding: 4px 10px;
+    gap: 6px;
+    padding: 4px 11px;
     border-radius: 8px;
-    font-size: 10.5px;
+    font-size: 11.5px;
     font-weight: 600;
 }
 
@@ -368,13 +443,14 @@ body {
 }
 
 .months {
-    color: #64748b;
-    font-size: 10.5px;
+    color: #94a3b8;
+    font-size: 11.5px;
 }
 
 .footer {
-    color: #64748b;
-    padding: 16px;
+    color: #94a3b8;
+    font-size: 12.5px;
+    padding: 18px;
 }
 
 .inline-form {
@@ -386,8 +462,13 @@ body {
    TAHAP 2: KELOLA TOKO / VERIFIKASI VENDOR (DARK V3)
    ========================================================= */
 .toko-page.v3-toko-page {
-    grid-template-columns: minmax(0, 1fr) 280px;
+    grid-template-columns: minmax(0, 1fr) 310px;
     gap: 20px;
+}
+
+.alert {
+    font-size: 13.5px;
+    padding: 12px 16px;
 }
 
 .alert.success {
@@ -397,7 +478,6 @@ body {
     border-radius: 12px;
 }
 
-/* 4 Kartu KPI Gradasi Kelola Toko */
 .mini-stats.v3-toko-stats {
     grid-template-columns: repeat(4, 1fr);
     gap: 14px;
@@ -406,7 +486,7 @@ body {
 
 .mini-stat.v3-toko-stat {
     border-radius: 16px;
-    padding: 15px 16px 13px;
+    padding: 16px 18px 14px;
     border: 1px solid rgba(255, 255, 255, 0.16);
     color: #ffffff;
     display: flex;
@@ -435,8 +515,8 @@ body {
 }
 
 .mini-stat.v3-toko-stat small {
-    color: rgba(255, 255, 255, 0.92);
-    font-size: 11px;
+    color: rgba(255, 255, 255, 0.94);
+    font-size: 12.5px;
     font-weight: 500;
     line-height: 1.35;
 }
@@ -445,8 +525,8 @@ body {
     background: rgba(255, 255, 255, 0.22);
     color: #ffffff;
     border-radius: 8px;
-    width: 28px;
-    height: 28px;
+    width: 30px;
+    height: 30px;
 }
 
 .v3-ts-bot {
@@ -458,7 +538,7 @@ body {
 }
 
 .mini-stat.v3-toko-stat strong {
-    font-size: 26px;
+    font-size: 27px;
     font-weight: 700;
     color: #ffffff;
     margin-top: 0;
@@ -470,11 +550,11 @@ body {
     height: 28px;
 }
 
-/* Filter, Tombol & Tabel Kelola Toko */
 .btn.add.v3-btn-add {
     background: linear-gradient(135deg, #10b981, #22c55e);
-    border-radius: 9px;
-    padding: 7px 13px;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 13px;
     font-weight: 600;
     box-shadow: 0 4px 12px rgba(16, 185, 129, 0.28);
 }
@@ -489,8 +569,9 @@ body {
     background: rgba(15, 18, 37, 0.65);
     border: 1px solid rgba(255, 255, 255, 0.1);
     color: #f1f5f9;
-    border-radius: 9px;
-    padding: 8px 12px;
+    font-size: 13px;
+    border-radius: 10px;
+    padding: 9px 13px;
 }
 
 .filters.v3-filters input::placeholder {
@@ -504,20 +585,21 @@ body {
 
 .tbl-toko strong {
     color: #ffffff;
+    font-size: 14px;
 }
 
 .tbl-toko .sub {
     color: #94a3b8;
+    font-size: 12px;
 }
 
-/* Pill Status Dark Glass */
 .pill {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 3px 10px;
-    border-radius: 7px;
-    font-size: 10.5px;
+    gap: 6px;
+    padding: 4px 11px;
+    border-radius: 8px;
+    font-size: 11.5px;
     font-weight: 600;
 }
 
@@ -546,11 +628,10 @@ body {
     border: 1px solid rgba(248, 113, 113, 0.3);
 }
 
-/* Tombol Aksi Tabel */
 .act .btn {
-    border-radius: 7px;
-    padding: 4px 10px;
-    font-size: 10.5px;
+    border-radius: 8px;
+    padding: 5px 11px;
+    font-size: 12px;
     font-weight: 600;
 }
 
@@ -560,10 +641,9 @@ body {
 .act .btn.approve { background: #10b981; color: #fff; }
 .act .btn.tolak  { background: #f97316; color: #fff; }
 
-/* Form Kanan Tambah / Edit Data Toko */
 .v3-field label {
     color: #cbd5e1;
-    font-size: 11.5px;
+    font-size: 13px;
     margin-bottom: 6px;
 }
 
@@ -572,8 +652,9 @@ body {
     background: rgba(15, 18, 37, 0.65);
     border: 1px solid rgba(255, 255, 255, 0.1);
     color: #f1f5f9;
-    border-radius: 9px;
-    padding: 9px 11px;
+    font-size: 13.5px;
+    border-radius: 10px;
+    padding: 10px 12px;
 }
 
 .v3-field input::placeholder {
@@ -588,28 +669,29 @@ body {
 .btn.save.v3-btn-save {
     background: linear-gradient(135deg, #10b981, #22c55e);
     border-radius: 10px;
-    padding: 10px;
+    padding: 11px;
+    font-size: 13.5px;
     font-weight: 600;
     margin-top: 6px;
     box-shadow: 0 6px 16px rgba(16, 185, 129, 0.28);
 }
 
-/* Dialog Modal Detail Gelap */
 .detail-dialog.v3-dialog {
     background: #191d36;
     color: #f1f5f9;
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 16px;
+    font-size: 13.5px;
 }
 
 .detail-dialog.v3-dialog dt { color: #94a3b8; }
 .detail-dialog.v3-dialog dd { color: #ffffff; }
 
-/* Pagination Gelap */
 .page-link {
     background: rgba(255, 255, 255, 0.05);
     border-color: rgba(255, 255, 255, 0.1);
     color: #cbd5e1;
+    font-size: 12.5px;
 }
 
 @media (max-width: 1100px) {
@@ -627,7 +709,7 @@ body {
 
 .p-stat.v3-p-stat {
     border-radius: 16px;
-    padding: 16px 18px 14px;
+    padding: 18px 20px 15px;
     border: 1px solid rgba(255, 255, 255, 0.16);
     box-shadow: 0 10px 24px rgba(5, 8, 22, 0.32);
     display: flex;
@@ -638,6 +720,11 @@ body {
 
 .p-stat.v3-p-stat:hover {
     transform: translateY(-2px);
+}
+
+.p-stat-top {
+    font-size: 14px;
+    font-weight: 500;
 }
 
 .p-stat.v3-p-stat.ps-total   { background: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%); }
@@ -651,7 +738,7 @@ body {
 }
 
 .p-stat.v3-p-stat strong {
-    font-size: 28px;
+    font-size: 29px;
     font-weight: 700;
     margin: 6px 0 4px;
 }
@@ -664,8 +751,8 @@ body {
 }
 
 .v3-ps-foot small {
-    font-size: 11px;
-    color: rgba(255, 255, 255, 0.9);
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.92);
 }
 
 .v3-ps-spark {
@@ -673,9 +760,9 @@ body {
     height: 28px;
 }
 
-/* Toolbar Pencarian & Filter Produk */
 .p-title {
     margin-bottom: 0;
+    font-size: 18.5px;
 }
 
 .v3-p-search input,
@@ -683,7 +770,8 @@ body {
     background: rgba(15, 18, 37, 0.65);
     border: 1px solid rgba(255, 255, 255, 0.1);
     color: #f1f5f9;
-    border-radius: 9px;
+    font-size: 13px;
+    border-radius: 10px;
 }
 
 .v3-p-search input::placeholder {
@@ -695,10 +783,9 @@ body {
     color: #f1f5f9;
 }
 
-/* Thumbnail Icon Box & Detail Produk */
 .v3-prod-thumb {
-    width: 38px;
-    height: 38px;
+    width: 40px;
+    height: 40px;
     border-radius: 10px;
     background: rgba(99, 102, 241, 0.22);
     border: 1px solid rgba(129, 140, 248, 0.32);
@@ -709,22 +796,21 @@ body {
 
 .tbl-produk strong {
     color: #ffffff;
-    font-size: 12.5px;
+    font-size: 14px;
 }
 
 .tbl-produk .sub {
     color: #94a3b8;
-    font-size: 10.5px;
+    font-size: 12px;
 }
 
-/* Badge Stok & Status */
 .stok {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 3px 10px;
-    border-radius: 7px;
-    font-size: 11px;
+    gap: 6px;
+    padding: 4px 11px;
+    border-radius: 8px;
+    font-size: 12px;
     font-weight: 600;
 }
 
@@ -759,7 +845,6 @@ body {
     border: 1px solid rgba(248, 113, 113, 0.28);
 }
 
-/* Tombol Edit & Hapus di Tabel Produk */
 .v3-p-act {
     display: inline-flex;
     gap: 6px;
@@ -769,9 +854,9 @@ body {
     background: rgba(255, 255, 255, 0.08);
     border: 1px solid rgba(255, 255, 255, 0.12);
     color: #e2e8f0;
-    padding: 4px 11px;
-    border-radius: 7px;
-    font-size: 11px;
+    padding: 5px 12px;
+    border-radius: 8px;
+    font-size: 12px;
 }
 
 .v3-btn-edit:hover {
@@ -781,13 +866,14 @@ body {
 .v3-btn-del {
     background: linear-gradient(135deg, #e11d48, #fb7185);
     color: #ffffff;
-    padding: 4px 11px;
-    border-radius: 7px;
-    font-size: 11px;
+    padding: 5px 12px;
+    border-radius: 8px;
+    font-size: 12px;
 }
 
 .v3-p-foot {
     color: #94a3b8;
+    font-size: 13px;
     border-top: 1px solid rgba(255, 255, 255, 0.06);
     padding-top: 12px;
 }
@@ -802,17 +888,15 @@ body {
     border-radius: 12px;
 }
 
-/* 4 Kartu KPI Gradasi Kelola Pengguna */
 .p-stat.v3-p-stat.us-total { background: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%); }
 .p-stat.v3-p-stat.us-aktif { background: linear-gradient(135deg, #10b981 0%, #34d399 100%); }
 .p-stat.v3-p-stat.us-baru  { background: linear-gradient(135deg, #ea580c 0%, #fbbf24 100%); }
 .p-stat.v3-p-stat.us-tahan { background: linear-gradient(135deg, #e11d48 0%, #fb7185 100%); }
 
-/* Avatar Bulat Warna-warni per Pengguna */
 .avatar-sm.initial {
-    width: 34px;
-    height: 34px;
-    font-size: 13px;
+    width: 38px;
+    height: 38px;
+    font-size: 14px;
     font-weight: 700;
 }
 .avatar-sm.initial.av-1 { background: linear-gradient(135deg, #f97316, #fb923c); }
@@ -821,14 +905,12 @@ body {
 .avatar-sm.initial.av-4 { background: linear-gradient(135deg, #14b8a6, #22c55e); }
 .avatar-sm.initial.av-5 { background: linear-gradient(135deg, #6366f1, #8b5cf6); }
 
-/* Pill Status Ditangguhkan */
 .pill.s-ditangguhkan {
     background: rgba(239, 68, 68, 0.16);
     color: #f87171;
     border: 1px solid rgba(248, 113, 113, 0.3);
 }
 
-/* Tombol Aksi Tabel Pengguna */
 .v3-u-act {
     gap: 6px;
 }
@@ -836,21 +918,21 @@ body {
 .v3-btn-active {
     background: linear-gradient(135deg, #10b981, #22c55e);
     color: #ffffff;
-    padding: 4px 11px;
-    border-radius: 7px;
-    font-size: 11px;
+    padding: 5px 12px;
+    border-radius: 8px;
+    font-size: 12px;
 }
 
 .v3-btn-cancel {
     width: 100%;
     margin-top: 8px;
-    padding: 9px;
+    padding: 10px;
     border-radius: 10px;
     border: 1px solid rgba(255, 255, 255, 0.12);
     background: rgba(255, 255, 255, 0.06);
     color: #cbd5e1;
     font: inherit;
-    font-size: 12.5px;
+    font-size: 13px;
     cursor: pointer;
 }
 
@@ -866,7 +948,6 @@ body {
 .p-stat.v3-p-stat.ts-ship { background: linear-gradient(135deg, #ea580c 0%, #fbbf24 100%); }
 .p-stat.v3-p-stat.ts-done { background: linear-gradient(135deg, #e11d48 0%, #fb7185 100%); }
 
-/* Tab Filter Status Transaksi */
 .tx-tabs.v3-tx-tabs {
     gap: 8px;
     margin-bottom: 16px;
@@ -876,8 +957,8 @@ body {
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(255, 255, 255, 0.09);
     color: #94a3b8;
-    padding: 6px 13px;
-    font-size: 11.5px;
+    padding: 7px 14px;
+    font-size: 12.5px;
     font-weight: 500;
 }
 
@@ -896,6 +977,7 @@ body {
 .tx-tabs.v3-tx-tabs b {
     background: rgba(255, 255, 255, 0.1);
     color: inherit;
+    font-size: 11.5px;
 }
 
 .tx-tabs.v3-tx-tabs a.on b {
@@ -907,7 +989,6 @@ body {
     color: #111827;
 }
 
-/* Badge Vendor & Status Transaksi */
 .chip.v3-chip {
     display: inline-flex;
     align-items: center;
@@ -915,9 +996,9 @@ body {
     background: rgba(59, 130, 246, 0.12);
     border: 1px solid rgba(96, 165, 250, 0.22);
     color: #cbd5e1;
-    padding: 4px 11px;
+    padding: 5px 12px;
     border-radius: 999px;
-    font-size: 11px;
+    font-size: 12px;
 }
 
 .chip.v3-chip .st-dot {
@@ -933,7 +1014,7 @@ body {
     gap: 6px;
     padding: 4px 11px;
     border-radius: 8px;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
 }
 
@@ -986,14 +1067,13 @@ body {
     border: 1px solid rgba(148, 163, 184, 0.22);
 }
 
-/* Tombol Detail & Dropdown Aksi Gelap */
 .btn-o.v3-btn-o {
     background: rgba(255, 255, 255, 0.06);
     border: 1px solid rgba(255, 255, 255, 0.12);
     color: #e2e8f0;
-    padding: 5px 13px;
+    padding: 6px 13px;
     border-radius: 8px;
-    font-size: 11.5px;
+    font-size: 12.5px;
     font-weight: 500;
 }
 
@@ -1003,7 +1083,7 @@ body {
 }
 
 .btn-o.sq.v3-btn-o {
-    padding: 5px 8px;
+    padding: 6px 9px;
 }
 
 .tx-menu.v3-tx-menu {
@@ -1014,6 +1094,7 @@ body {
 
 .tx-menu.v3-tx-menu .tx-act {
     color: #e2e8f0;
+    font-size: 13px;
 }
 
 .tx-menu.v3-tx-menu .tx-act:hover {
@@ -1024,13 +1105,13 @@ body {
 .tx-menu.v3-tx-menu .tx-act.warn { color: #fbbf24; }
 .tx-menu.v3-tx-menu .tx-act.bad  { color: #f87171; }
 
-/* Modal Detail Transaksi Gelap */
 .v3-tx-steps::before {
     background: rgba(255, 255, 255, 0.12);
 }
 
 .v3-tx-steps li {
     color: #94a3b8;
+    font-size: 12px;
 }
 
 .v3-tx-steps li i {
@@ -1052,17 +1133,26 @@ body {
     background: rgba(239, 68, 68, 0.16);
     color: #f87171;
     border: 1px solid rgba(248, 113, 113, 0.28);
+    font-size: 13px;
+}
+
+.v3-tx-info {
+    font-size: 13px;
 }
 
 .v3-tx-info dt { color: #94a3b8; }
 .v3-tx-info dd { color: #f1f5f9; }
-.v3-tx-info dd small { color: #94a3b8; }
+.v3-tx-info dd small { color: #94a3b8; font-size: 12px; }
+
+.v3-tx-sum {
+    font-size: 13px;
+}
 
 .v3-tx-sum div { color: #94a3b8; }
 .v3-tx-sum b,
 .v3-tx-sum .total span,
 .v3-tx-sum .total b { color: #ffffff; }
-.v3-tx-sum .total { border-top-color: rgba(255, 255, 255, 0.12); }
+.v3-tx-sum .total { border-top-color: rgba(255, 255, 255, 0.12); font-size: 14.5px; }
 
 .v3-tx-foot {
     border-top-color: rgba(255, 255, 255, 0.1);
@@ -1089,11 +1179,10 @@ body {
 .p-stat.v3-p-stat.kc-mnt          { background: linear-gradient(135deg, #e11d48 0%, #fb7185 100%); }
 
 .kc strong {
-    font-size: 22px;
+    font-size: 23px;
     margin-top: 6px;
 }
 
-/* Tab Bar Pill Glass */
 .k-tabs.v3-k-tabs {
     background: var(--card);
     backdrop-filter: blur(18px);
@@ -1109,8 +1198,8 @@ body {
     border: 1px solid rgba(255, 255, 255, 0.08);
     background: rgba(255, 255, 255, 0.03);
     border-radius: 999px;
-    padding: 7px 16px;
-    font-size: 12px;
+    padding: 8px 17px;
+    font-size: 13px;
 }
 
 .k-tabs.v3-k-tabs .k-tab:hover {
@@ -1125,7 +1214,6 @@ body {
     box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
 }
 
-/* Kartu Konfigurasi Glass + Garis Aksen Atas */
 .k-card.v3-k-card {
     position: relative;
     overflow: hidden;
@@ -1157,19 +1245,21 @@ body {
 
 .k-card.v3-k-card .k-h {
     color: #ffffff;
-    font-size: 15.5px;
+    font-size: 17px;
 }
 
 .k-card.v3-k-card .k-sub {
     color: #94a3b8;
+    font-size: 13px;
 }
 
 .v3-field textarea {
     background: rgba(15, 18, 37, 0.65);
     border: 1px solid rgba(255, 255, 255, 0.1);
     color: #f1f5f9;
-    border-radius: 9px;
-    padding: 9px 11px;
+    font-size: 13.5px;
+    border-radius: 10px;
+    padding: 10px 12px;
 }
 
 .v3-field textarea::placeholder {
@@ -1180,24 +1270,27 @@ body {
     background: rgba(15, 18, 37, 0.65);
     border: 1px solid rgba(255, 255, 255, 0.1);
     color: #f1f5f9;
-    border-radius: 9px;
+    font-size: 13.5px;
+    border-radius: 10px;
 }
 
 .k-affix em {
     color: #94a3b8;
+    font-size: 12.5px;
 }
 
-/* Row Pengaturan, Preview Logo & Tombol */
 .v3-k-row {
     border-bottom-color: rgba(255, 255, 255, 0.07);
 }
 
 .v3-k-row .k-txt strong {
     color: #f1f5f9;
+    font-size: 14px;
 }
 
 .v3-k-row .k-txt span {
     color: #94a3b8;
+    font-size: 12.5px;
 }
 
 .v3-k-preview {
@@ -1206,10 +1299,15 @@ body {
     color: #94a3b8;
 }
 
+.k-hint {
+    font-size: 12px;
+}
+
 .v3-btn-upload {
     background: linear-gradient(135deg, #2563eb, #38bdf8);
     color: #ffffff;
-    border-radius: 9px;
+    font-size: 13px;
+    border-radius: 10px;
     font-weight: 600;
     box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3);
 }
@@ -1218,6 +1316,7 @@ body {
     background: rgba(255, 255, 255, 0.06);
     border-color: rgba(255, 255, 255, 0.12);
     color: #e2e8f0;
+    font-size: 13px;
 }
 
 .v3-btn-ghost:hover {
@@ -1227,6 +1326,7 @@ body {
 .v3-savebar, .v3-toast {
     background: #191d36;
     border: 1px solid rgba(255, 255, 255, 0.14);
+    font-size: 13px;
 }
 
 /* =========================================================
@@ -1238,18 +1338,17 @@ body {
 .p-stat.v3-p-stat.lp-c4 { background: linear-gradient(135deg, #9333ea 0%, #d946ef 100%); }
 
 .v3-lp-terlaris {
-    font-size: 20px !important;
+    font-size: 20.5px !important;
     line-height: 1.25;
 }
 
-/* Filter Bar Laporan Glass */
 .lp-filter.v3-lp-filter {
     background: var(--card);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
     border: 1px solid var(--border);
     border-radius: 16px;
-    padding: 12px 16px;
+    padding: 13px 16px;
     margin-bottom: 18px;
 }
 
@@ -1262,6 +1361,7 @@ body {
 
 .lp-date.v3-lp-date input[type="date"] {
     color: #f1f5f9;
+    font-size: 13px;
     color-scheme: dark;
 }
 
@@ -1269,6 +1369,7 @@ body {
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(255, 255, 255, 0.09);
     color: #94a3b8;
+    font-size: 12.5px;
     border-radius: 999px;
 }
 
@@ -1278,6 +1379,10 @@ body {
     border-color: rgba(165, 180, 252, 0.45);
     color: #ffffff;
     box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+}
+
+.lp-btn {
+    font-size: 13px;
 }
 
 .v3-btn-pdf {
@@ -1296,36 +1401,47 @@ body {
     box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
 }
 
-/* Grafik Garis & Donut Gelap */
+.lp-title {
+    font-size: 17px;
+}
+
+.lp-note, .lp-period {
+    font-size: 12.5px;
+}
+
 .v3-lp-legends .lp-leg {
     background: rgba(255, 255, 255, 0.05);
     border-color: rgba(255, 255, 255, 0.1);
     color: #cbd5e1;
+    font-size: 12.5px;
 }
 
 .v3-lp-chart text {
     fill: #64748b;
+    font-size: 11.5px;
 }
 
 .v3-lp-donut .lp-donut-c b {
     color: #ffffff;
+    font-size: 21px;
 }
 
 .v3-lp-donut .lp-donut-c span {
     color: #94a3b8;
+    font-size: 12px;
 }
 
 .v3-lp-dl li {
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(255, 255, 255, 0.06);
     color: #e2e8f0;
+    font-size: 13px;
 }
 
 .v3-lp-dl li b {
     color: #ffffff;
 }
 
-/* Tabel Rekapitulasi Performa Vendor */
 .lp-av.av-1 { background: linear-gradient(135deg, #f97316, #fb923c); }
 .lp-av.av-2 { background: linear-gradient(135deg, #38bdf8, #3b82f6); }
 .lp-av.av-3 { background: linear-gradient(135deg, #a855f7, #ec4899); }
@@ -1334,10 +1450,12 @@ body {
 
 .lp-vendor strong {
     color: #ffffff;
+    font-size: 14px;
 }
 
 .lp-vendor .sub {
     color: #94a3b8;
+    font-size: 12px;
 }
 
 .v3-lp-bar span {
@@ -1350,42 +1468,303 @@ body {
 
 .v3-lp-bar b {
     color: #e2e8f0;
+    font-size: 12.5px;
 }
 
-/* Penyesuaian Ukuran Sidebar V3 (Versi Lebih Besar & Tegas) */
-.sidebar {
-    width: 245px !important;
-    padding: 22px 16px !important;
+/* ---------- Dropdown Interaktif Topbar (Search, Notif, Profil) ---------- */
+.v3-top-wrap {
+    position: relative;
 }
 
-.brand-name {
-    font-size: 18px !important;
+.v3-top-btn {
+    border: 0;
+    cursor: pointer;
+    font: inherit;
+    transition: transform 0.15s ease, filter 0.15s ease;
 }
 
-.nav {
-    gap: 8px !important;
+.v3-top-btn:hover {
+    filter: brightness(1.12);
+    transform: translateY(-1px);
 }
 
-.nav-item {
-    font-size: 14.5px !important;
-    font-weight: 500 !important;
-    padding: 12px 15px !important;
-    gap: 13px !important;
+.v3-pop {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 10px);
+    min-width: 260px;
+    background: #171b34;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 14px;
+    box-shadow: 0 18px 40px rgba(4, 7, 20, 0.72);
+    padding: 8px;
+    z-index: 90;
+    display: none;
+    animation: v3PopFade 0.16s ease;
 }
 
-.nav-item svg {
-    width: 19px !important;
-    height: 19px !important;
+.v3-pop.open {
+    display: block;
 }
 
-.profile-card strong {
-    font-size: 13.5px !important;
+@keyframes v3PopFade {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
 }
 
-.profile-card small {
-    font-size: 11.5px !important;
+.v3-pop-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 10px 10px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #cbd5e1;
 }
 
-.logout-btn {
-    font-size: 13.5px !important;
+.v3-pop-head small {
+    font-weight: 500;
+    color: #94a3b8;
+    font-size: 11.5px;
+}
+
+.v3-pop-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 11px;
+    border-radius: 9px;
+    border: 0;
+    background: transparent;
+    color: #e2e8f0;
+    text-decoration: none;
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.v3-pop-item:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+}
+
+.v3-pop-item.danger {
+    color: #fca5a5;
+}
+
+.v3-pop-item.danger:hover {
+    background: rgba(239, 68, 68, 0.16);
+}
+
+.v3-notif-pop {
+    min-width: 310px;
+}
+
+.v3-notif-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 11px;
+    border-radius: 10px;
+    text-decoration: none;
+    transition: background 0.15s ease;
+}
+
+.v3-notif-item:hover {
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.v3-notif-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    margin-top: 5px;
+    flex-shrink: 0;
+}
+
+.v3-notif-dot.warn { background: #fbbf24; box-shadow: 0 0 8px rgba(251, 191, 36, 0.6); }
+.v3-notif-dot.info { background: #38bdf8; box-shadow: 0 0 8px rgba(56, 189, 248, 0.6); }
+
+.v3-notif-item strong {
+    display: block;
+    font-size: 13px;
+    color: #ffffff;
+}
+
+.v3-notif-item small {
+    display: block;
+    font-size: 12px;
+    color: #94a3b8;
+    margin-top: 2px;
+}
+
+.v3-pop-empty {
+    padding: 16px 10px;
+    text-align: center;
+    font-size: 12.5px;
+    color: #94a3b8;
+}
+
+.v3-prof-info {
+    padding: 10px 11px 12px;
+    margin-bottom: 6px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.v3-prof-info strong {
+    display: block;
+    font-size: 13.5px;
+    color: #ffffff;
+}
+
+.v3-prof-info small {
+    display: block;
+    font-size: 12px;
+    color: #94a3b8;
+    margin-top: 2px;
+}
+
+.v3-role-badge {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    background: rgba(99, 102, 241, 0.22);
+    color: #a5b4fc;
+    border: 1px solid rgba(129, 140, 248, 0.35);
+}
+
+/* ---------- Sidebar Responsif & Tombol Hamburger (Layar <= 960px) ---------- */
+.v3-hamburger {
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+    background: rgba(30, 35, 66, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.v3-hamburger:hover {
+    background: rgba(99, 102, 241, 0.28);
+}
+
+.v3-hamburger span {
+    display: block;
+    width: 19px;
+    height: 2px;
+    border-radius: 2px;
+    background: #f1f5f9;
+}
+
+.v3-sidebar-close {
+    display: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.06);
+    color: #cbd5e1;
+    place-items: center;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.v3-sidebar-close:hover {
+    background: rgba(239, 68, 68, 0.18);
+    color: #fca5a5;
+}
+
+.v3-sidebar-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(6, 9, 22, 0.68);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    z-index: 95;
+}
+
+.v3-sidebar-backdrop.is-open {
+    display: block;
+}
+
+@media (max-width: 960px) {
+    .v3-hamburger {
+        display: inline-flex;
+    }
+
+    .v3-sidebar-close {
+        display: grid;
+    }
+
+    .sidebar {
+        display: flex !important;
+        position: fixed !important;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        z-index: 100;
+        width: 275px;
+        transform: translateX(-105%);
+        transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+        box-shadow: 16px 0 40px rgba(4, 7, 20, 0.75);
+    }
+
+    .sidebar.is-open {
+        transform: translateX(0);
+    }
+
+    .topbar.v3-topbar {
+        padding: 18px 18px 10px;
+    }
+
+    .content {
+        padding: 16px 18px;
+    }
+
+    .v3-date {
+        display: none;
+    }
+
+    .v3-topbar .search input {
+        width: 145px;
+    }
+}
+
+@media (max-width: 560px) {
+    .v3-page-title {
+        font-size: 20px;
+    }
+
+    .v3-page-sub {
+        display: none;
+    }
+
+    .topbar-right {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .v3-top-wrap:first-of-type {
+        flex: 1;
+    }
+
+    .v3-topbar .search,
+    .v3-topbar .search input {
+        width: 100%;
+    }
 }

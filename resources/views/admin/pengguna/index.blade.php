@@ -73,6 +73,7 @@
         </thead>
         <tbody>
             @forelse ($pengguna as $u)
+                @php $adalahAkunSendiri = $u->id === auth()->id(); @endphp
                 <tr>
                     <td>
                         <div class="u-user">
@@ -80,7 +81,12 @@
                                 {{ strtoupper(mb_substr($u->nama, 0, 1)) }}
                             </span>
                             <div>
-                                <strong>{{ $u->nama }}</strong>
+                                <strong>
+                                    {{ $u->nama }}
+                                    @if ($adalahAkunSendiri)
+                                        <span class="chip v3-chip" style="margin-left: 6px; padding: 2px 8px; font-size: 10.5px;">Anda</span>
+                                    @endif
+                                </strong>
                                 @if ($u->toko)<span class="sub">{{ $u->toko }}</span>@endif
                             </div>
                         </div>
@@ -98,20 +104,22 @@
                                 Edit
                             </button>
 
-                            <form method="POST" action="{{ route('admin.pengguna.status', $u->id) }}" class="inline-form">
-                                @csrf @method('PATCH')
-                                @if ($u->status === 'ditangguhkan')
-                                    <button class="btn v3-btn-active">Aktifkan</button>
-                                @else
-                                    <button class="btn v3-btn-edit">Suspend</button>
-                                @endif
-                            </form>
+                            @if (! $adalahAkunSendiri)
+                                <form method="POST" action="{{ route('admin.pengguna.status', $u->id) }}" class="inline-form">
+                                    @csrf @method('PATCH')
+                                    @if ($u->status === 'ditangguhkan')
+                                        <button class="btn v3-btn-active">Aktifkan</button>
+                                    @else
+                                        <button class="btn v3-btn-edit">Suspend</button>
+                                    @endif
+                                </form>
 
-                            <form method="POST" action="{{ route('admin.pengguna.destroy', $u->id) }}" class="inline-form"
-                                  onsubmit="return confirm(@js('Hapus pengguna '.$u->nama.'? Data tidak bisa dikembalikan.'))">
-                                @csrf @method('DELETE')
-                                <button class="btn v3-btn-del">Hapus</button>
-                            </form>
+                                <form method="POST" action="{{ route('admin.pengguna.destroy', $u->id) }}" class="inline-form"
+                                      onsubmit="return confirm(@js('Hapus pengguna '.$u->nama.'? Data tidak bisa dikembalikan.'))">
+                                    @csrf @method('DELETE')
+                                    <button class="btn v3-btn-del">Hapus</button>
+                                </form>
+                            @endif
                         </div>
                     </td>
                 </tr>

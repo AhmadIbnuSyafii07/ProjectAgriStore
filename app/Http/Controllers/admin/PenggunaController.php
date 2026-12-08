@@ -88,6 +88,10 @@ class PenggunaController extends Controller
         $data = $this->validasi($request, $pengguna);
 
         $berhenti = $data['role'] !== 'admin' || ($data['status'] ?? 'aktif') === 'ditangguhkan';
+        if ($pengguna->id === auth()->id() && $berhenti) {
+            return back()->withInput()->with('error', 'Anda tidak dapat menurunkan peran atau menangguhkan akun Anda sendiri.');
+        }
+
         if ($this->adminTerakhir($pengguna) && $berhenti) {
             return back()->withInput()->with('error', 'Admin terakhir tidak boleh diturunkan perannya atau ditangguhkan.');
         }
@@ -101,11 +105,15 @@ class PenggunaController extends Controller
         return redirect()->route('admin.pengguna')->with('success', "Data {$pengguna->name} berhasil diperbarui.");
     }
 
-    /** Suspend <-> Aktifkan */
-    public function ubahStatus(User $pengguna)
+    /** Suspend <-> Aktifkan (dipanggil route admin.pengguna.status) */
+    public function status(User $pengguna)
     {
         if (! Schema::hasColumn('users', 'status')) {
             return back()->with('error', 'Kolom status belum ada. Jalankan php artisan migrate dulu.');
+        }
+
+        if ($pengguna->id === auth()->id()) {
+            return back()->with('error', 'Anda tidak dapat menangguhkan akun Anda sendiri.');
         }
 
         $baru = $pengguna->status === 'ditangguhkan' ? 'aktif' : 'ditangguhkan';
@@ -123,6 +131,10 @@ class PenggunaController extends Controller
 
     public function destroy(User $pengguna)
     {
+        if ($pengguna->id === auth()->id()) {
+            return back()->with('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
+        }
+
         if ($this->adminTerakhir($pengguna)) {
             return back()->with('error', 'Admin terakhir tidak boleh dihapus.');
         }
@@ -201,14 +213,5 @@ class PenggunaController extends Controller
         } catch (\Throwable $e) {
             return 0;
         }
-    }
-
-    public function status(User $pengguna) // Ganti 'User' dengan nama model penggunamu jika berbeda
-    {
-        $pengguna->update([
-            'status' => $pengguna->status === 'ditangguhkan' ? 'aktif' : 'ditangguhkan',
-        ]);
-
-        return back()->with('success', 'Status pengguna berhasil diperbarui.');
     }
 }

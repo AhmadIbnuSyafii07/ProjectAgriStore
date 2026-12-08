@@ -21,15 +21,24 @@
 <body>
 <div class="app">
 
+    {{-- OVERLAY GELAP SAAT SIDEBAR DIBUKA DI LAYAR KECIL --}}
+    <div class="v3-sidebar-backdrop" id="adminSidebarBackdrop"></div>
+
     {{-- SIDEBAR --}}
-    <aside class="sidebar">
-        <div class="brand">
-            @if ($logoPlatformAdminUrl)
-                <img src="{{ $logoPlatformAdminUrl }}" alt="{{ $namaPlatformAdmin }}" style="width:34px; height:34px; border-radius:10px; object-fit:cover;">
-            @else
-                <span class="brand-mark">SS</span>
-            @endif
-            <span class="brand-name">{{ $namaPlatformAdmin }}</span>
+    <aside class="sidebar" id="adminSidebar">
+        <div class="brand" style="justify-content: space-between;">
+            <div style="display:flex; align-items:center; gap:12px; min-width:0;">
+                @if ($logoPlatformAdminUrl)
+                    <img src="{{ $logoPlatformAdminUrl }}" alt="{{ $namaPlatformAdmin }}" style="width:36px; height:36px; border-radius:10px; object-fit:cover; flex-shrink:0;">
+                @else
+                    <span class="brand-mark">SS</span>
+                @endif
+                <span class="brand-name">{{ $namaPlatformAdmin }}</span>
+            </div>
+
+            <button type="button" class="v3-sidebar-close" id="adminSidebarClose" aria-label="Tutup Menu">
+                <x-admin.icon name="x" :size="18" />
+            </button>
         </div>
 
         @php
@@ -42,15 +51,36 @@
                 ['admin.konfigurasi', 'Konfigurasi Sistem', 'sliders'],
                 ['admin.laporan', 'Laporan Global', 'file'],
             ];
+
+            $tokoMenungguList = \Illuminate\Support\Facades\Schema::hasTable('toko')
+                ? \App\Models\Toko::where('status', 'menunggu')->latest()->take(5)->get()
+                : collect();
             $menungguToko = \Illuminate\Support\Facades\Schema::hasTable('toko')
                 ? \App\Models\Toko::where('status', 'menunggu')->count()
                 : 0;
+
+            $trxMenungguCount = 0;
+            if (\Illuminate\Support\Facades\Schema::hasTable('orders')) {
+                $kolomStatusOrder = collect(['status_pesanan', 'status_pembayaran', 'status'])
+                    ->first(fn ($col) => \Illuminate\Support\Facades\Schema::hasColumn('orders', $col));
+
+                if ($kolomStatusOrder) {
+                    $trxMenungguCount = \App\Models\Order::whereIn($kolomStatusOrder, [
+                        'pending',
+                        'menunggu',
+                        'menunggu_verifikasi',
+                        'menunggu_pembayaran',
+                    ])->count();
+                }
+            }
+
+            $totalNotifAdmin = $menungguToko + $trxMenungguCount;
         @endphp
 
         <nav class="menu">
             @foreach ($menu as [$route, $label, $icon])
                 <a href="{{ route($route) }}" class="{{ request()->routeIs($route) ? 'active' : '' }}">
-                    <x-admin.icon :name="$icon" :size="17" /> {{ $label }}
+                    <x-admin.icon :name="$icon" :size="19" /> {{ $label }}
                     @if ($route === 'admin.toko' && $menungguToko > 0)
                         <span class="menu-badge">{{ $menungguToko }}</span>
                     @endif
@@ -58,7 +88,7 @@
             @endforeach
         </nav>
 
-        {{-- PROFIL & LOGOUT DI BAWAH SIDEBAR (Sesuai Desain V3) --}}
+        {{-- PROFIL & LOGOUT DI BAWAH SIDEBAR --}}
         <div class="sidebar-bottom">
             <div class="user-card">
                 <span class="avatar">{{ strtoupper(mb_substr(auth()->user()->name ?? 'A', 0, 1)) }}</span>
@@ -70,7 +100,7 @@
 
             <form method="POST" action="{{ route('logout') }}" class="logout">
                 @csrf
-                <button type="submit"><x-admin.icon name="logout" :size="17" /> Log Out</button>
+                <button type="submit"><x-admin.icon name="logout" :size="18" /> Log Out</button>
             </form>
         </div>
     </aside>
@@ -78,22 +108,120 @@
     {{-- KONTEN --}}
     <div class="main">
         <header class="topbar v3-topbar">
-            <div class="v3-head-title">
-                <h1 class="v3-page-title">@yield('page_title', View::getSection('title', 'Dashboard Super Admin'))</h1>
-                <p class="v3-page-sub">@yield('subtitle', 'Ringkasan aktivitas platform ' . $namaPlatformAdmin . ' hari ini.')</p>
+            <div class="v3-head-left" style="display:flex; align-items:center; gap:14px;">
+                <button type="button" class="v3-hamburger" id="adminSidebarToggle" aria-label="Buka Menu Navigasi">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+
+                <div class="v3-head-title">
+                    <h1 class="v3-page-title">@yield('page_title', View::getSection('title', 'Dashboard Super Admin'))</h1>
+                    <p class="v3-page-sub">@yield('subtitle', 'Ringkasan aktivitas platform ' . $namaPlatformAdmin . ' hari ini.')</p>
+                </div>
             </div>
 
             <div class="topbar-right">
+                {{-- Tanggal Hari Ini --}}
                 <span class="v3-date">
-                    <x-admin.icon name="calendar" :size="14" />
+                    <x-admin.icon name="calendar" :size="15" />
                     {{ now()->locale('id')->translatedFormat('l, j M Y') }}
                 </span>
-                <div class="search">
-                    <button type="button" aria-label="Cari"><x-admin.icon name="search" :size="15" /></button>
-                    <input type="text" placeholder="Cari apa saja...">
+
+                {{-- Pencarian Global Lintas Modul --}}
+                <div class="v3-top-wrap" id="adminSearchWrap">
+                    <form action="{{ route('admin.produk') }}" method="GET" class="search" id="adminGlobalSearchForm">
+                        <button type="submit" aria-label="Cari"><x-admin.icon name="search" :size="16" /></button>
+                        <input type="text" name="q" id="adminGlobalSearchInput" value="{{ request('q') }}" placeholder="Cari produk, toko, invoice..." autocomplete="off">
+                    </form>
+                    <div class="v3-pop v3-search-pop" id="adminSearchPop">
+                        <div class="v3-pop-head">Cari "<span id="adminSearchTerm"></span>" di:</div>
+                        <a href="#" data-base="{{ route('admin.produk') }}" class="v3-pop-item">
+                            <x-admin.icon name="box" :size="15" /> <span>Kelola Produk</span>
+                        </a>
+                        <a href="#" data-base="{{ route('admin.toko') }}" class="v3-pop-item">
+                            <x-admin.icon name="store" :size="15" /> <span>Kelola Toko / Vendor</span>
+                        </a>
+                        <a href="#" data-base="{{ route('admin.pengguna') }}" class="v3-pop-item">
+                            <x-admin.icon name="users" :size="15" /> <span>Kelola Pengguna</span>
+                        </a>
+                        <a href="#" data-base="{{ route('admin.transaksi') }}" class="v3-pop-item">
+                            <x-admin.icon name="repeat" :size="15" /> <span>Kelola Transaksi</span>
+                        </a>
+                    </div>
                 </div>
-                <span class="bell"><x-admin.icon name="bell" :size="18" /><i>{{ $menungguToko > 0 ? $menungguToko : 1 }}</i></span>
-                <span class="profile"><i>{{ strtoupper(mb_substr(auth()->user()->name ?? 'A', 0, 1)) }}</i></span>
+
+                {{-- Lonceng Notifikasi Admin --}}
+                <div class="v3-top-wrap">
+                    <button type="button" class="bell v3-top-btn" data-pop="adminNotifPop" aria-label="Notifikasi">
+                        <x-admin.icon name="bell" :size="18" />
+                        @if ($totalNotifAdmin > 0)
+                            <i>{{ $totalNotifAdmin }}</i>
+                        @endif
+                    </button>
+                    <div class="v3-pop v3-notif-pop" id="adminNotifPop">
+                        <div class="v3-pop-head">
+                            <span>Notifikasi Sistem</span>
+                            <small>{{ $totalNotifAdmin }} perlu perhatian</small>
+                        </div>
+
+                        @if ($menungguToko > 0)
+                            <a href="{{ route('admin.toko', ['status' => 'menunggu']) }}" class="v3-notif-item">
+                                <span class="v3-notif-dot warn"></span>
+                                <div>
+                                    <strong>{{ $menungguToko }} Toko Menunggu Verifikasi</strong>
+                                    <small>
+                                        @if ($tokoMenungguList->isNotEmpty())
+                                            Terbaru: {{ $tokoMenungguList->first()->nama_toko }}
+                                        @else
+                                            Klik untuk meninjau pendaftaran vendor
+                                        @endif
+                                    </small>
+                                </div>
+                            </a>
+                        @endif
+
+                        @if ($trxMenungguCount > 0)
+                            <a href="{{ route('admin.transaksi') }}" class="v3-notif-item">
+                                <span class="v3-notif-dot info"></span>
+                                <div>
+                                    <strong>{{ $trxMenungguCount }} Transaksi Menunggu Proses</strong>
+                                    <small>Pantau status pembayaran & pengiriman</small>
+                                </div>
+                            </a>
+                        @endif
+
+                        @if ($totalNotifAdmin === 0)
+                            <div class="v3-pop-empty">Semua aman! Tidak ada antrean baru.</div>
+                        @endif
+                    </div>
+                </div>
+
+                {{-- Avatar Profil Admin --}}
+                <div class="v3-top-wrap">
+                    <button type="button" class="profile v3-top-btn" data-pop="adminProfilePop" aria-label="Profil Admin">
+                        <i>{{ strtoupper(mb_substr(auth()->user()->name ?? 'A', 0, 1)) }}</i>
+                    </button>
+                    <div class="v3-pop v3-profile-pop" id="adminProfilePop">
+                        <div class="v3-prof-info">
+                            <strong>{{ auth()->user()->name ?? 'Admin SawitSupply' }}</strong>
+                            <small>{{ auth()->user()->email ?? 'admin@sawitsupply.com' }}</small>
+                            <span class="v3-role-badge">Super Admin</span>
+                        </div>
+                        <a href="{{ route('admin.konfigurasi') }}" class="v3-pop-item">
+                            <x-admin.icon name="sliders" :size="15" /> <span>Konfigurasi Sistem</span>
+                        </a>
+                        <a href="{{ route('buyer.beranda') }}" class="v3-pop-item">
+                            <x-admin.icon name="store" :size="15" /> <span>Lihat Halaman Pembeli</span>
+                        </a>
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button type="submit" class="v3-pop-item danger">
+                                <x-admin.icon name="logout" :size="15" /> <span>Log Out</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
             </div>
         </header>
 
@@ -104,5 +232,101 @@
         <footer class="footer">{{ $namaPlatformAdmin }} - Bengkel Pemrograman Web - Politeknik Caltex Riau</footer>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    /* ---- Sidebar Drawer Mobile / Tablet ---- */
+    const sidebar   = document.getElementById('adminSidebar');
+    const backdrop  = document.getElementById('adminSidebarBackdrop');
+    const btnToggle = document.getElementById('adminSidebarToggle');
+    const btnClose  = document.getElementById('adminSidebarClose');
+
+    function bukaSidebar() {
+        if (!sidebar) return;
+        sidebar.classList.add('is-open');
+        if (backdrop) backdrop.classList.add('is-open');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function tutupSidebar() {
+        if (!sidebar) return;
+        sidebar.classList.remove('is-open');
+        if (backdrop) backdrop.classList.remove('is-open');
+        document.body.style.overflow = '';
+    }
+
+    if (btnToggle) btnToggle.addEventListener('click', bukaSidebar);
+    if (btnClose)  btnClose.addEventListener('click', tutupSidebar);
+    if (backdrop)  backdrop.addEventListener('click', tutupSidebar);
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') tutupSidebar();
+    });
+
+    /* ---- Dropdown Topbar (Search, Notif, Profil) ---- */
+    const pops = document.querySelectorAll('.v3-pop');
+
+    function closeAllPops() {
+        pops.forEach(p => p.classList.remove('open'));
+    }
+
+    document.querySelectorAll('[data-pop]').forEach(btn => {
+        btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            const target = document.getElementById(this.dataset.pop);
+            const isOpen = target.classList.contains('open');
+            closeAllPops();
+            if (!isOpen) target.classList.add('open');
+        });
+    });
+
+    const searchInput = document.getElementById('adminGlobalSearchInput');
+    const searchForm  = document.getElementById('adminGlobalSearchForm');
+    const searchPop   = document.getElementById('adminSearchPop');
+    const searchTerm  = document.getElementById('adminSearchTerm');
+
+    if (searchInput && searchPop) {
+        searchInput.addEventListener('input', function () {
+            const val = this.value.trim();
+            if (!val) {
+                searchPop.classList.remove('open');
+                return;
+            }
+            closeAllPops();
+            searchTerm.textContent = val;
+            searchPop.querySelectorAll('a[data-base]').forEach(link => {
+                link.href = link.dataset.base + '?q=' + encodeURIComponent(val);
+            });
+            searchPop.classList.add('open');
+        });
+
+        searchInput.addEventListener('focus', function () {
+            if (this.value.trim()) {
+                this.dispatchEvent(new Event('input'));
+            }
+        });
+
+        searchForm.addEventListener('submit', function (e) {
+            const val = searchInput.value.trim();
+            if (!val) {
+                e.preventDefault();
+                searchInput.focus();
+                return;
+            }
+            if (/^(inv|ss)-/i.test(val)) {
+                this.action = "{{ route('admin.transaksi') }}";
+            } else {
+                this.action = "{{ route('admin.produk') }}";
+            }
+        });
+    }
+
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest('.v3-top-wrap')) {
+            closeAllPops();
+        }
+    });
+});
+</script>
 </body>
 </html>
