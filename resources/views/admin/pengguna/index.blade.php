@@ -115,9 +115,10 @@
                                 </form>
 
                                 <form method="POST" action="{{ route('admin.pengguna.destroy', $u->id) }}" class="inline-form"
-                                      onsubmit="return confirm(@js('Hapus pengguna '.$u->nama.'? Data tidak bisa dikembalikan.'))">
-                                    @csrf @method('DELETE')
-                                    <button class="btn v3-btn-del">Hapus</button>
+                                    onsubmit="return confirm(@js('Yakin ingin menghapus permanen pengguna ' . $u->nama . '? Tindakan ini tidak dapat dibatalkan.'))">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn v3-btn-del">Hapus</button>
                                 </form>
                             @endif
                         </div>

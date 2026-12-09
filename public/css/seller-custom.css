@@ -626,12 +626,15 @@ table td {
     border-radius: 18px;
     box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
     overflow: hidden;
-    height: 600px;
+    height: calc(100vh - 205px);
+    min-height: 460px;
+    max-height: 640px;
 }
 
 .sc-side {
     display: flex;
     flex-direction: column;
+    min-height: 0;
     border-right: 1px solid #e2e8f0;
     background: #f8fafc;
 }
@@ -764,11 +767,13 @@ table td {
     display: flex;
     flex-direction: column;
     height: 100%;
+    min-height: 0;
     min-width: 0;
     background: #f8fafc;
 }
 
 .sc-head {
+    flex-shrink: 0;
     padding: 15px 22px;
     background: #ffffff;
     border-bottom: 1px solid #e2e8f0;
@@ -958,6 +963,7 @@ table td {
 }
 
 .sc-quick {
+    flex-shrink: 0;
     display: flex;
     gap: 8px;
     padding: 9px 18px 0;
@@ -983,6 +989,7 @@ table td {
 }
 
 .sc-form {
+    flex-shrink: 0;
     padding: 12px 18px 14px;
     background: #ffffff;
     display: flex;

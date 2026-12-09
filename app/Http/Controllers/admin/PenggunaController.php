@@ -131,7 +131,7 @@ class PenggunaController extends Controller
 
     public function destroy(User $pengguna)
     {
-        if ($pengguna->id === auth()->id()) {
+        if ((int) $pengguna->id === (int) auth()->id()) {
             return back()->with('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
         }
 
@@ -139,20 +139,35 @@ class PenggunaController extends Controller
             return back()->with('error', 'Admin terakhir tidak boleh dihapus.');
         }
 
-        // Pesanan terikat ke users tanpa cascade, dan produk vendor ikut terhapus bila vendornya dihapus.
         $pesanan = Schema::hasTable('orders')
-            ? DB::table('orders')->where(fn ($q) => $q->where('buyer_id', $pengguna->id)->orWhere('vendor_id', $pengguna->id))->count()
+            ? DB::table('orders')->where(function ($q) use ($pengguna) {
+                $q->where('buyer_id', $pengguna->id)->orWhere('vendor_id', $pengguna->id);
+            })->count()
             : 0;
-        $produk = Schema::hasTable('products') ? DB::table('products')->where('vendor_id', $pengguna->id)->count() : 0;
 
-        if ($pesanan > 0 || $produk > 0) {
-            return back()->with('error', "{$pengguna->name} punya {$pesanan} pesanan dan {$produk} produk, jadi tidak bisa dihapus. Gunakan Suspend saja.");
+        $produk = Schema::hasTable('products')
+            ? DB::table('products')->where('vendor_id', $pengguna->id)->count()
+            : 0;
+
+        $toko = (Schema::hasTable('toko') && Schema::hasColumn('toko', 'user_id'))
+            ? DB::table('toko')->where('user_id', $pengguna->id)->count()
+            : 0;
+
+        if ($pesanan > 0 || $produk > 0 || $toko > 0) {
+            return back()->with(
+                'error',
+                "{$pengguna->name} memiliki {$pesanan} pesanan, {$produk} produk, dan {$toko} toko sehingga tidak bisa dihapus permanen. Gunakan tombol Suspend saja."
+            );
         }
 
-        $nama = $pengguna->name;
-        $pengguna->delete();
+        try {
+            $nama = $pengguna->name;
+            $pengguna->delete();
 
-        return redirect()->route('admin.pengguna')->with('success', "Pengguna {$nama} berhasil dihapus.");
+            return redirect()->route('admin.pengguna')->with('success', "Pengguna {$nama} berhasil dihapus.");
+        } catch (\Throwable $e) {
+            return back()->with('error', "Pengguna {$pengguna->name} tidak dapat dihapus karena masih terhubung dengan data lain. Gunakan Suspend saja.");
+        }
     }
 
     /* ------------------------------------------------------------------ */
