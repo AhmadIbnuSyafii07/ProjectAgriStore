@@ -130,6 +130,8 @@ class KeranjangController extends Controller
             'shipping_address' => 'required|string|max:500',
             'payment_method'   => ['required', 'string', Rule::in($metodeAktif)],
             'proof_file'       => 'nullable|image|max:2048',
+            'selected_ids'     => 'nullable|array',
+            'selected_ids.*'   => 'integer',
         ], [
             'payment_method.in' => 'Metode pembayaran yang dipilih sedang tidak tersedia.',
         ]);
@@ -139,7 +141,17 @@ class KeranjangController extends Controller
             return redirect()->route('buyer.keranjang')->with('error', 'Keranjang belanja masih kosong.');
         }
 
-        $products = Product::whereIn('id', array_keys($cart))
+        // Ambil hanya produk yang dicentang oleh pembeli
+        $selectedIds = array_map('intval', $data['selected_ids'] ?? []);
+        $itemCheckout = ! empty($selectedIds)
+            ? array_intersect_key($cart, array_flip($selectedIds))
+            : [];
+
+        if (empty($itemCheckout)) {
+            return redirect()->route('buyer.keranjang')->with('error', 'Pilih minimal satu produk untuk di-checkout.');
+        }
+
+        $products = Product::whereIn('id', array_keys($itemCheckout))
             ->where('is_active', true)
             ->get()
             ->keyBy('id');
@@ -152,7 +164,7 @@ class KeranjangController extends Controller
         $subtotalKeseluruhan = 0;
         $perVendor = [];
 
-        foreach ($cart as $productId => $qty) {
+        foreach ($itemCheckout as $productId => $qty) {
             if (! isset($products[$productId])) {
                 continue;
             }
@@ -172,11 +184,14 @@ class KeranjangController extends Controller
             );
         }
 
-        $proofPath = $request->hasFile('proof_file')
+        // Cek apakah metode pembayaran yang dipilih adalah COD
+        $isCod = str_contains($data['payment_method'], 'COD');
+
+        $proofPath = (! $isCod && $request->hasFile('proof_file'))
             ? $request->file('proof_file')->store('payments', 'public')
             : null;
 
-        DB::transaction(function () use ($perVendor, $data, $proofPath, $aturan) {
+        DB::transaction(function () use ($perVendor, $data, $proofPath, $aturan, $isCod) {
             foreach ($perVendor as $vendorId => $items) {
                 $subtotalVendor = 0;
                 foreach ($items as $row) {
@@ -193,8 +208,8 @@ class KeranjangController extends Controller
                     'grand_total'      => $grandTotal,
                     'shipping_address' => $data['shipping_address'],
                     'shipping_cost'    => 0,
-                    'order_status'     => 'pending_payment',
-                    'payment_status'   => $proofPath ? 'waiting' : 'unpaid',
+                    'order_status'     => $isCod ? 'processing' : 'pending_payment',
+                    'payment_status'   => $isCod ? 'unpaid' : ($proofPath ? 'waiting' : 'unpaid'),
                 ]);
 
                 foreach ($items as $row) {
@@ -217,7 +232,13 @@ class KeranjangController extends Controller
             }
         });
 
-        session()->forget('keranjang');
+        // Hapus hanya item yang di-checkout; produk lain tetap tersimpan di keranjang
+        $sisaCart = array_diff_key($cart, $itemCheckout);
+        if (empty($sisaCart)) {
+            session()->forget('keranjang');
+        } else {
+            session(['keranjang' => $sisaCart]);
+        }
 
         return redirect()->route('buyer.pesanan')->with('success', 'Pesanan berhasil dibuat dan diteruskan ke penjual!');
     }
@@ -290,7 +311,7 @@ class KeranjangController extends Controller
         $notifikasi = [];
 
         if (auth()->check()) {
-            $orders = Order::with(['items.product', 'vendor'])
+            $orders = Order::with(['items.product', 'vendor', 'payment'])
                 ->where('buyer_id', auth()->id())
                 ->latest('updated_at')
                 ->get();
@@ -298,8 +319,10 @@ class KeranjangController extends Controller
             $namaTokoMap = DB::table('toko')->pluck('nama_toko', 'user_id');
 
             foreach ($orders as $order) {
-                $toko = $namaTokoMap[$order->vendor_id] ?? ($order->vendor->name ?? 'Toko Mitra');
+                $tokoAsli    = $namaTokoMap[$order->vendor_id] ?? ($order->vendor->name ?? 'Toko Mitra');
+                $toko        = preg_replace('/^(Toko\s+)+/i', 'Toko ', trim($tokoAsli));
                 $produkUtama = $order->product_summary;
+                $isCod       = str_contains($order->payment?->payment_method ?? '', 'COD');
 
                 $info = match (true) {
                     $order->order_status === 'cancelled' => [
@@ -317,23 +340,30 @@ class KeranjangController extends Controller
                         'bg'    => '#dcfce7',
                     ],
                     $order->order_status === 'shipped' => [
-                        'badge' => 'Dikirim',
+                        'badge' => 'Dalam Pengiriman',
                         'judul' => 'Pesanan Sedang Dikirim',
                         'pesan' => "Paket ({$produkUtama}) sedang dalam perjalanan" . ($order->tracking_number ? " dengan No. Resi: {$order->tracking_number}." : '.'),
                         'warna' => '#075985',
                         'bg'    => '#e0f2fe',
                     ],
+                    $order->order_status === 'processing' && $isCod => [
+                        'badge' => 'Sedang Diproses (COD)',
+                        'judul' => 'Pesanan COD Diteruskan ke Penjual',
+                        'pesan' => "Penjual sedang menyiapkan {$produkUtama}. Siapkan uang tunai sebesar Rp " . number_format((float) $order->grand_total, 0, ',', '.') . " saat kurir tiba.",
+                        'warna' => '#164e2c',
+                        'bg'    => '#e1f3e7',
+                    ],
                     $order->order_status === 'processing' => [
-                        'badge' => 'Diproses',
+                        'badge' => 'Sedang Diproses',
                         'judul' => 'Pembayaran Valid & Pesanan Diproses',
                         'pesan' => "Pembayaran telah diverifikasi. Penjual sedang menyiapkan {$produkUtama}.",
                         'warna' => '#1d4ed8',
                         'bg'    => '#dbeafe',
                     ],
                     $order->payment_status === 'rejected' => [
-                        'badge' => 'Pembayaran Ditolak',
+                        'badge' => 'Bukti Ditolak',
                         'judul' => 'Bukti Pembayaran Ditolak',
-                        'pesan' => "Bukti transfer untuk {$produkUtama} ditolak. Silakan periksa kembali pembayaran Anda.",
+                        'pesan' => "Bukti transfer untuk {$produkUtama} ditolak. Silakan unggah ulang bukti pembayaran Anda.",
                         'warna' => '#b91c1c',
                         'bg'    => '#fee2e2',
                     ],
@@ -356,7 +386,7 @@ class KeranjangController extends Controller
                 $notifikasi[] = array_merge($info, [
                     'invoice' => $order->order_number,
                     'toko'    => $toko,
-                    'waktu'   => $order->updated_at->diffForHumans(),
+                    'waktu'   => $order->updated_at->locale('id')->diffForHumans(),
                 ]);
             }
 

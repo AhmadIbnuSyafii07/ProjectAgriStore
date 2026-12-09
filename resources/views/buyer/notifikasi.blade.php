@@ -1,46 +1,68 @@
 @extends('layouts.layouts_buyer.buyer')
-
 @section('title', 'Notifikasi Pesanan')
 
 @section('content')
-<div class="bz-wrap" style="padding: 36px 0 60px; max-width: 860px;">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:10px;">
-        <h1 style="font-family: 'Fraunces', serif; font-size: 28px; margin:0;">Notifikasi Pesanan</h1>
-        @auth
-            <a href="{{ route('buyer.pesanan') }}" style="font-size:14px; font-weight:600; color:#854d0e; text-decoration:none;">Lihat Semua Pesanan →</a>
-        @endauth
+<div class="bz-wrap ag-notif-page">
+
+    {{-- Banner Header Notifikasi --}}
+    <div class="ag-cart-banner">
+        <div>
+            <nav class="ag-kat-crumb" aria-label="Breadcrumb">
+                <a href="{{ route('buyer.beranda') }}">Beranda</a>
+                <span>/</span>
+                <span>Notifikasi</span>
+            </nav>
+            <h1>Notifikasi Pesanan</h1>
+            <p>Pembaruan status pembayaran, verifikasi admin, dan proses pengiriman pesanan Anda.</p>
+        </div>
+
+        <div class="ag-notif-head-actions">
+            <div class="ag-kat-count-box">
+                <strong>{{ count($notifikasi) }}</strong>
+                <span>Pemberitahuan</span>
+            </div>
+            <a href="{{ route('buyer.pesanan') }}" class="ag-notif-all-btn">
+                Lihat Semua Pesanan →
+            </a>
+        </div>
     </div>
 
-    @guest
-        <div style="background:#fff; border:1px solid #e7e2d8; border-radius:16px; padding:48px 24px; text-align:center;">
-            <p style="color:#6b665c; margin-bottom:16px;">Silakan masuk terlebih dahulu untuk melihat pembaruan status pesanan Anda.</p>
-            <a href="{{ route('login') }}" class="bz-btn">Masuk ke Akun</a>
-        </div>
-    @else
-        @forelse ($notifikasi as $n)
-            <div style="background:#fff; border:1px solid #e7e2d8; border-left:5px solid {{ $n['warna'] }}; border-radius:14px; padding:18px 20px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:flex-start; gap:16px;">
-                <div>
-                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
-                        <span style="font-size:12px; font-weight:600; padding:3px 10px; border-radius:99px; background:{{ $n['bg'] }}; color:{{ $n['warna'] }};">
-                            {{ $n['badge'] }}
-                        </span>
-                        <strong style="font-size:15px; color:#1f1d18;">{{ $n['judul'] }}</strong>
-                    </div>
-                    <p style="margin:0 0 6px; font-size:14px; color:#4b463d; line-height:1.5;">{{ $n['pesan'] }}</p>
-                    <div style="font-size:12px; color:#8a8275;">
-                        Invoice: <strong>{{ $n['invoice'] }}</strong> · {{ $n['toko'] }} · Diperbarui {{ $n['waktu'] }}
-                    </div>
+    @forelse ($notifikasi as $item)
+        <article class="ag-notif-card" style="--accent: {{ $item['warna'] }}; --accent-bg: {{ $item['bg'] }};">
+            <div class="ag-nc-icon">
+                <x-buyer.icon name="bell" :size="22" />
+            </div>
+
+            <div class="ag-nc-body">
+                <div class="ag-nc-top">
+                    <span class="ag-nc-badge">{{ $item['badge'] }}</span>
+                    <h3>{{ $item['judul'] }}</h3>
                 </div>
-                <a href="{{ route('buyer.pesanan') }}" style="padding:7px 12px; border:1px solid #d6d0c4; border-radius:8px; font-size:13px; font-weight:600; color:#1f1d18; text-decoration:none; white-space:nowrap;">
-                    Detail
-                </a>
+
+                <p class="ag-nc-msg">{{ $item['pesan'] }}</p>
+
+                <div class="ag-nc-meta">
+                    <span>Invoice: <b>{{ $item['invoice'] }}</b></span>
+                    <span class="ag-ci-shop">{{ $item['toko'] }}</span>
+                    <span class="ag-nc-time">Diperbarui {{ $item['waktu'] }}</span>
+                </div>
             </div>
-        @empty
-            <div style="background:#fff; border:1px solid #e7e2d8; border-radius:16px; padding:48px 24px; text-align:center;">
-                <p style="color:#6b665c; margin-bottom:16px;">Belum ada notifikasi pesanan saat ini.</p>
-                <a href="{{ route('buyer.katalog') }}" class="bz-btn">Mulai Belanja</a>
+
+            <a href="{{ route('buyer.pesanan') }}" class="ag-nc-btn">
+                Detail →
+            </a>
+        </article>
+    @empty
+        <div class="ag-cart-empty">
+            <div class="ag-empty-icon">
+                <x-buyer.icon name="bell" :size="34" />
             </div>
-        @endforelse
-    @endguest
+            <h3>Belum ada notifikasi pesanan</h3>
+            <p>Semua pembaruan transaksi dan pengiriman pesanan Anda akan muncul secara otomatis di sini.</p>
+            <a href="{{ route('buyer.katalog') }}" class="ag-kc-submit" style="display:inline-flex; align-items:center; justify-content:center; width:auto; padding:0 28px; text-decoration:none;">
+                Mulai Belanja di Katalog
+            </a>
+        </div>
+    @endforelse
 </div>
 @endsection
