@@ -2,7 +2,7 @@
 
 @section('title', 'Kelola Produk')
 @section('page_title', 'Kelola Produk')
-@section('subtitle', 'Kelola katalog produk perkebunan seluruh vendor.')
+@section('subtitle', 'Pantau katalog, stok, dan status produk yang dikelola oleh seluruh penjual.')
 
 @section('content')
 @php
@@ -52,7 +52,6 @@
                     @endforeach
                 </select>
             </form>
-            <button type="button" class="btn add lg v3-btn-add"><x-admin.icon name="plus" :size="14" /> Tambah Produk</button>
         </div>
     </div>
 
@@ -66,7 +65,6 @@
                 <th>Harga</th>
                 <th>Stok</th>
                 <th>Status</th>
-                <th class="center">Aksi</th>
             </tr>
         </thead>
         <tbody>
@@ -98,16 +96,10 @@
                     <td>
                         <span class="pill s-{{ $p->status }}"><i class="st-dot"></i>{{ ucfirst($p->status) }}</span>
                     </td>
-                    <td class="center">
-                        <div class="v3-p-act">
-                            <button type="button" class="btn v3-btn-edit">Edit</button>
-                            <button type="button" class="btn v3-btn-del">Hapus</button>
-                        </div>
-                    </td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="8" class="empty">
+                    <td colspan="7" class="empty">
                         Belum ada produk. Daftar ini akan terisi otomatis dari produk yang ditambahkan penjual.
                     </td>
                 </tr>
