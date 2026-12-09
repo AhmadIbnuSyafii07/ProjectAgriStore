@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\TransaksiController;
 use App\Http\Controllers\Buyer\KeranjangController;
 use App\Http\Controllers\Buyer\PembeliController;
 use App\Http\Controllers\Buyer\ChatController;
+use App\Http\Controllers\Admin\ProfilController;
 
 // Halaman utama (beranda pembeli, bisa diakses siapa saja)
 Route::get('/', [PembeliController::class, 'beranda'])->name('buyer.beranda');
@@ -79,6 +80,10 @@ Route::prefix('admin')
     ->middleware(['auth', 'role:admin'])
     ->group(function () {
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+
+        // ---- Profil Super Admin ----
+        Route::get('/profil', [ProfilController::class, 'edit'])->name('profil');
+        Route::put('/profil', [ProfilController::class, 'update'])->name('profil.update');
 
         // ---- Kelola Toko ----
         Route::get('/toko', [TokoController::class, 'index'])->name('toko');

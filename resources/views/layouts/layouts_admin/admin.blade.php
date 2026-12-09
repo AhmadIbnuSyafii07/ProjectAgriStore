@@ -8,6 +8,7 @@
     @endphp
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Dashboard') - {{ $namaPlatformAdmin }}</title>
     @if ($logoPlatformAdminUrl)
         <link rel="icon" href="{{ $logoPlatformAdminUrl }}">
@@ -75,6 +76,16 @@
             }
 
             $totalNotifAdmin = $menungguToko + $trxMenungguCount;
+
+            $adminUser = auth()->user();
+            $rawAdminAvatar = $adminUser?->profile_photo_path
+                ?? $adminUser?->avatar
+                ?? $adminUser?->foto
+                ?? $adminUser?->photo
+                ?? ($adminUser ? session('user_avatar_' . $adminUser->id) : null);
+            $adminAvatarUrl = $rawAdminAvatar ? asset('storage/' . ltrim((string) $rawAdminAvatar, '/')) : null;
+            $adminInitial   = strtoupper(mb_substr($adminUser->name ?? 'A', 0, 1));
+            $hasAdminProfilRoute = \Illuminate\Support\Facades\Route::has('admin.profil');
         @endphp
 
         <nav class="menu">
@@ -90,13 +101,19 @@
 
         {{-- PROFIL & LOGOUT DI BAWAH SIDEBAR --}}
         <div class="sidebar-bottom">
-            <div class="user-card">
-                <span class="avatar">{{ strtoupper(mb_substr(auth()->user()->name ?? 'A', 0, 1)) }}</span>
+            <a href="{{ $hasAdminProfilRoute ? route('admin.profil') : route('admin.konfigurasi') }}"
+               class="user-card ap-side-user-link"
+               title="Buka Profil Super Admin">
+                @if ($adminAvatarUrl)
+                    <img src="{{ $adminAvatarUrl }}" alt="{{ $adminUser->name ?? 'Admin' }}" class="ap-side-avatar-img">
+                @else
+                    <span class="avatar">{{ $adminInitial }}</span>
+                @endif
                 <div>
-                    <strong>{{ auth()->user()->name ?? 'Ahmad Ibnu Syafii' }}</strong>
-                    <small>{{ auth()->user()->email ?? 'admin@sawitsupply.com' }}</small>
+                    <strong>{{ $adminUser->name ?? 'Ahmad Ibnu Syafii' }}</strong>
+                    <small>{{ $adminUser->email ?? 'admin@sawitsupply.com' }}</small>
                 </div>
-            </div>
+            </a>
 
             <form method="POST" action="{{ route('logout') }}" class="logout">
                 @csrf
@@ -186,7 +203,7 @@
                                 <span class="v3-notif-dot info"></span>
                                 <div>
                                     <strong>{{ $trxMenungguCount }} Transaksi Menunggu Proses</strong>
-                                    <small>Pantau status pembayaran & pengiriman</small>
+                                    <small>Pantau status pembayaran &amp; pengiriman</small>
                                 </div>
                             </a>
                         @endif
@@ -200,14 +217,23 @@
                 {{-- Avatar Profil Admin --}}
                 <div class="v3-top-wrap">
                     <button type="button" class="profile v3-top-btn" data-pop="adminProfilePop" aria-label="Profil Admin">
-                        <i>{{ strtoupper(mb_substr(auth()->user()->name ?? 'A', 0, 1)) }}</i>
+                        @if ($adminAvatarUrl)
+                            <img src="{{ $adminAvatarUrl }}" alt="{{ $adminUser->name ?? 'Admin' }}" class="ap-top-avatar-img">
+                        @else
+                            <i>{{ $adminInitial }}</i>
+                        @endif
                     </button>
                     <div class="v3-pop v3-profile-pop" id="adminProfilePop">
                         <div class="v3-prof-info">
-                            <strong>{{ auth()->user()->name ?? 'Admin SawitSupply' }}</strong>
-                            <small>{{ auth()->user()->email ?? 'admin@sawitsupply.com' }}</small>
+                            <strong>{{ $adminUser->name ?? 'Admin SawitSupply' }}</strong>
+                            <small>{{ $adminUser->email ?? 'admin@sawitsupply.com' }}</small>
                             <span class="v3-role-badge">Super Admin</span>
                         </div>
+                        @if ($hasAdminProfilRoute)
+                            <a href="{{ route('admin.profil') }}" class="v3-pop-item {{ request()->routeIs('admin.profil') ? 'active' : '' }}">
+                                <x-admin.icon name="users" :size="15" /> <span>Profil Saya</span>
+                            </a>
+                        @endif
                         <a href="{{ route('admin.konfigurasi') }}" class="v3-pop-item">
                             <x-admin.icon name="sliders" :size="15" /> <span>Konfigurasi Sistem</span>
                         </a>
