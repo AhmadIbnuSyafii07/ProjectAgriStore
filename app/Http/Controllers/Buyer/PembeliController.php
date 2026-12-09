@@ -8,6 +8,8 @@ use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 
 class PembeliController extends Controller
 {
@@ -167,5 +169,52 @@ class PembeliController extends Controller
             ['nama' => 'Helm Proyek Safety',        'toko' => 'Toko Sawit Makmur',     'rating' => 4.4, 'ulasan' => 33,  'harga' => 65000,  'satuan' => 'Pcs',    'kategori' => 'Keselamatan Kerja', 'ikon' => 'helmet',  'label' => 'Baru',     'stok' => 0],
             ['nama' => 'Nozzle Semprot Kuningan',   'toko' => 'Distributor Pupuk Riau', 'rating' => 4.3, 'ulasan' => 27,  'harga' => 45000,  'satuan' => 'Pcs',    'kategori' => 'Alat Semprot',      'ikon' => 'sprayer', 'label' => 'Baru',     'stok' => 9],
         ];
+    }
+
+    public function profil()
+    {
+        return view('buyer.profil', [
+            'user'     => auth()->user(),
+            'umum'     => $this->umum(),
+            'kategori' => self::KATEGORI,
+        ]);
+    }
+
+    public function updateProfil(Request $request)
+    {
+        $user = auth()->user();
+
+        $validated = $request->validate([
+            'name'  => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+        ], [
+            'name.required'  => 'Nama lengkap wajib diisi.',
+            'email.required' => 'Alamat email wajib diisi.',
+            'email.unique'   => 'Email tersebut sudah digunakan akun lain.',
+        ]);
+
+        $user->update($validated);
+
+        return back()->with('success', 'Data profil berhasil diperbarui.');
+    }
+
+    public function updatePassword(Request $request)
+    {
+        $request->validate([
+            'current_password' => ['required', 'current_password'],
+            'password'         => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'current_password.required'         => 'Kata sandi saat ini wajib diisi.',
+            'current_password.current_password' => 'Kata sandi saat ini tidak sesuai.',
+            'password.required'                 => 'Kata sandi baru wajib diisi.',
+            'password.min'                      => 'Kata sandi baru minimal 8 karakter.',
+            'password.confirmed'                => 'Konfirmasi kata sandi baru tidak cocok.',
+        ]);
+
+        auth()->user()->update([
+            'password' => Hash::make($request->password),
+        ]);
+
+        return back()->with('success_password', 'Kata sandi berhasil diperbarui.');
     }
 }

@@ -1,17 +1,28 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+    @php
+        $namaPlatform = \App\Models\Pengaturan::ambil('nama_platform', 'SawitSupply');
+        $logoPlatform = \App\Models\Pengaturan::ambil('logo_platform');
+        $logoUrl      = $logoPlatform ? asset('storage/' . $logoPlatform) : null;
+    @endphp
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Dashboard') | SawitSupply Penjual</title>
+    <title>@yield('title', 'Dashboard') | {{ $namaPlatform }} Penjual</title>
+    @if ($logoUrl)
+        <link rel="icon" href="{{ $logoUrl }}">
+    @endif
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/seller.css') }}">
 </head>
 <body>
 @php
     $me         = auth()->user();
-    $shop       = $me->name;
+    $tokoSaya   = \Illuminate\Support\Facades\Schema::hasTable('toko')
+                    ? \App\Models\Toko::where('user_id', $me->id)->first()
+                    : null;
+    $shop       = $tokoSaya?->nama_toko ?: $me->name;
     $initial    = strtoupper(mb_substr($shop, 0, 1));
     $newCount   = \App\Models\Order::where('vendor_id', $me->id)->whereIn('order_status', ['pending_payment', 'processing'])->count();
     $unreadChat = \App\Models\Message::where('vendor_id', $me->id)->where('sender_role', 'buyer')->where('is_read', false)->count();
@@ -20,7 +31,14 @@
 
 <div class="shell" id="shell">
     <aside class="sidebar">
-        <a href="{{ route('seller.dashboard') }}" class="brand"><span class="brand-mark">SS</span> SawitSupply</a>
+        <a href="{{ route('seller.dashboard') }}" class="brand">
+            @if ($logoUrl)
+                <img src="{{ $logoUrl }}" alt="{{ $namaPlatform }}" style="width:32px;height:32px;border-radius:8px;object-fit:cover;flex-shrink:0;">
+            @else
+                <span class="brand-mark">{{ strtoupper(mb_substr($namaPlatform, 0, 2)) }}</span>
+            @endif
+            <span>{{ $namaPlatform }}</span>
+        </a>
 
         <nav class="nav">
             <span class="nav-label">UTAMA</span>
@@ -74,10 +92,12 @@
         <header class="topbar">
             <button class="menu-btn" id="menuBtn" type="button" aria-label="Buka menu"><x-seller.icon name="menu" :size="22" /></button>
             <div class="topbar-right">
-                <a href="{{ route('seller.orders.index', ['status' => 'new']) }}" class="icon-btn" aria-label="Pesanan baru">
+                <a href="{{ route('seller.orders.index', ['status' => 'new']) }}" class="icon-btn" aria-label="Pesanan baru" title="Pesanan baru">
                     <x-seller.icon name="bell" />@if ($newCount > 0)<span class="dot"></span>@endif
                 </a>
-                <a href="{{ route('seller.orders.index') }}" class="icon-btn" aria-label="Pesanan"><x-seller.icon name="cart" /></a>
+                <a href="{{ route('buyer.beranda') }}" class="icon-btn" aria-label="Lihat Katalog Publik" title="Lihat Beranda Pembeli">
+                    <x-seller.icon name="cart" />
+                </a>
                 <a href="{{ route('seller.profile.edit') }}" class="profile">
                     <span class="avatar">{{ $initial }}</span>
                     <span class="profile-name">{{ $shop }}</span>

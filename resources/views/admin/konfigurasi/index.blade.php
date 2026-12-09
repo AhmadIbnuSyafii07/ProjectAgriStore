@@ -81,7 +81,7 @@
             </div>
             <strong id="sec-value">{{ $jumlahAman }} / 3 Proteksi Aktif</strong>
             <div class="v3-ps-foot">
-                <small id="sec-sub">{{ $jumlahAman === 3 ? 'Semua proteksi aktif' : 'Perlu ditinjau' }}</small>
+                <small id="sec-sub">{{ $jumlahAman === 3 ? 'Semua proteksi aktif' : ($jumlahAman === 2 ? 'Proteksi Standar' : 'Perlu ditinjau') }}</small>
                 <svg viewBox="0 0 100 40" preserveAspectRatio="none" class="v3-ps-spark">
                     <path d="M0,35 C35,34 55,28 75,22 C88,18 95,19 100,18 L100,40 L0,40 Z" fill="rgba(255,255,255,.18)"/>
                     <path d="M0,35 C35,34 55,28 75,22 C88,18 95,19 100,18" fill="none" stroke="rgba(255,255,255,.88)" stroke-width="2.2" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
@@ -432,7 +432,7 @@
         document.getElementById('mnt-sub').textContent = maint.checked ? 'Mode maintenance menyala' : 'Platform terbuka untuk publik';
         var jml = aman.filter(function (c) { return c.checked; }).length;
         document.getElementById('sec-value').textContent = jml + ' / 3 Proteksi Aktif';
-        document.getElementById('sec-sub').textContent = jml === 3 ? 'Semua proteksi aktif' : 'Perlu ditinjau';
+        document.getElementById('sec-sub').textContent = jml === 3 ? 'Semua proteksi aktif' : (jml === 2 ? 'Proteksi Standar' : 'Perlu ditinjau');
     }
     function ubah() { sync(); bar.classList.add('show'); }
     form.addEventListener('input', ubah);

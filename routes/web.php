@@ -65,6 +65,9 @@ Route::name('buyer.')->group(function () {
         Route::get('/chat', [ChatController::class, 'index'])->name('chat');
         Route::post('/chat/{vendor}', [ChatController::class, 'kirim'])->name('chat.kirim');
         Route::patch('/pesanan-saya/{order}/selesai', [KeranjangController::class, 'selesai'])->name('pesanan.selesai');
+        Route::get('/profil', [PembeliController::class, 'profil'])->name('profil');
+        Route::put('/profil', [PembeliController::class, 'updateProfil'])->name('profil.update');
+        Route::put('/profil/password', [PembeliController::class, 'updatePassword'])->name('profil.password');
     });
 });
 

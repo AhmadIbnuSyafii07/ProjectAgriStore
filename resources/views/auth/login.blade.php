@@ -409,6 +409,21 @@
                         @error('password') <p class="error-text" id="password-error">{{ $message }}</p> @enderror
                     </div>
 
+                    @if (!empty($captchaAktif))
+                        <div class="field">
+                            <label class="lbl" for="captcha">
+                                Verifikasi Keamanan: Berapa hasil dari <strong>{{ $captchaSoal }}</strong> ?
+                            </label>
+                            <div class="control">
+                                <input id="captcha" type="number" name="captcha"
+                                       placeholder="Masukkan hasil penjumlahan" required
+                                       class="{{ $errors->has('captcha') ? 'invalid' : '' }}"
+                                       @error('captcha') aria-describedby="captcha-error" aria-invalid="true" @enderror>
+                            </div>
+                            @error('captcha') <p class="error-text" id="captcha-error">{{ $message }}</p> @enderror
+                        </div>
+                    @endif
+
                     <label class="remember">
                         <input type="checkbox" name="remember" value="1" {{ old('remember') ? 'checked' : '' }}>
                         Ingat saya di perangkat ini

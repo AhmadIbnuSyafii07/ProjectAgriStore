@@ -42,13 +42,15 @@ class DashboardController extends Controller
             'pending'   => (int) ($counts['pending_payment'] ?? 0),
         ];
 
-        // Pendapatan per bulan tahun ini (juta rupiah), hanya pembayaran Valid
+        // Pendapatan per bulan tahun ini (pembayaran lunas / paid)
         $paid = $base()->where('payment_status', 'paid')->whereYear('created_at', now()->year)->get(['grand_total', 'created_at']);
         $monthNames = [1 => 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-        $monthly = [];
+        $monthly    = [];
+        $monthlyRaw = [];
         foreach ($monthNames as $n => $label) {
-            $sum = $paid->filter(fn ($o) => $o->created_at->month === $n)->sum('grand_total');
-            $monthly[$label] = round($sum / 1000000, 1);
+            $sum = (float) $paid->filter(fn ($o) => $o->created_at->month === $n)->sum('grand_total');
+            $monthlyRaw[$label] = $sum;
+            $monthly[$label]    = round($sum / 1000000, 2);
         }
 
         $orders = $base()->with(['buyer', 'items.product'])->latest()->take(5)->get();
@@ -56,6 +58,6 @@ class DashboardController extends Controller
         $lowStockItems = Product::where('vendor_id', $vid)->where('is_active', true)
             ->where('stock', '<=', Product::LOW_STOCK)->orderBy('stock')->take(4)->get();
 
-        return view('seller.dashboard', compact('stats', 'weekly', 'status', 'monthly', 'orders', 'lowStockItems'));
+        return view('seller.dashboard', compact('stats', 'weekly', 'status', 'monthly', 'monthlyRaw', 'orders', 'lowStockItems'));
     }
 }

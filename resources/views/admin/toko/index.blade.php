@@ -14,10 +14,10 @@
     ];
 @endphp
 
-<div class="toko-page v3-toko-page">
+<div class="toko-page v3-toko-page" style="display: block;">
 
-    {{-- ================= KOLOM KIRI ================= --}}
-    <div class="toko-main">
+    {{-- ================= KONTEN UTAMA (FULL WIDTH) ================= --}}
+    <div class="toko-main" style="width: 100%; max-width: 100%;">
         @if (session('success'))
             <div class="alert success">{{ session('success') }}</div>
         @endif
@@ -45,9 +45,15 @@
         <section class="card v3-card">
             <div class="table-head">
                 <h2 class="card-title">Daftar Toko Menunggu Verifikasi &amp; Toko Aktif</h2>
-                <a href="{{ route('admin.toko') }}#form-toko" class="btn add v3-btn-add">
-                    <x-admin.icon name="plus" :size="13" /> Tambah Toko
-                </a>
+                @if ($editToko)
+                    <a href="{{ route('admin.toko', ['tambah' => 1]) }}" class="btn add v3-btn-add">
+                        <x-admin.icon name="plus" :size="13" /> Tambah Toko
+                    </a>
+                @else
+                    <button type="button" class="btn add v3-btn-add" onclick="bukaModalToko()">
+                        <x-admin.icon name="plus" :size="13" /> Tambah Toko
+                    </button>
+                @endif
             </div>
 
             <form method="GET" action="{{ route('admin.toko') }}" class="filters v3-filters">
@@ -108,7 +114,7 @@
                                         </form>
                                     @endif
 
-                                    <a href="{{ route('admin.toko', ['edit' => $t->id] + request()->only('q', 'status', 'page')) }}#form-toko" class="btn edit">
+                                    <a href="{{ route('admin.toko', ['edit' => $t->id] + request()->only('q', 'status', 'page')) }}" class="btn edit">
                                         Edit
                                     </a>
 
@@ -135,7 +141,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="empty">Belum ada toko yang cocok. Tambahkan lewat form di sebelah kanan.</td></tr>
+                        <tr><td colspan="6" class="empty">Belum ada toko yang cocok. Klik tombol "+ Tambah Toko" untuk menambahkan data.</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -144,61 +150,83 @@
         </section>
     </div>
 
-    {{-- ================= KOLOM KANAN: FORM ================= --}}
-    <aside class="toko-side">
-        <div class="card v3-card form-card" id="form-toko">
-            <h2 class="card-title">{{ $editToko ? 'Edit Data Toko' : 'Tambah / Edit Data Toko' }}</h2>
-
-            <form method="POST" action="{{ $editToko ? route('admin.toko.update', $editToko) : route('admin.toko.store') }}">
-                @csrf
-                @if ($editToko) @method('PUT') @endif
-
-                <div class="field v3-field">
-                    <label for="nama_toko">Nama Toko</label>
-                    <input id="nama_toko" name="nama_toko" value="{{ old('nama_toko', $editToko?->nama_toko) }}">
-                    @error('nama_toko') <p class="err">{{ $message }}</p> @enderror
-                </div>
-
-                <div class="field v3-field">
-                    <label for="nama_pemilik">Nama Pemilik</label>
-                    <input id="nama_pemilik" name="nama_pemilik" value="{{ old('nama_pemilik', $editToko?->nama_pemilik) }}">
-                    @error('nama_pemilik') <p class="err">{{ $message }}</p> @enderror
-                </div>
-
-                <div class="field v3-field">
-                    <label for="email">Email</label>
-                    <input id="email" type="email" name="email" value="{{ old('email', $editToko?->email) }}">
-                    @error('email') <p class="err">{{ $message }}</p> @enderror
-                </div>
-
-                <div class="field v3-field">
-                    <label for="wilayah">Wilayah</label>
-                    <input id="wilayah" name="wilayah" value="{{ old('wilayah', $editToko?->wilayah) }}">
-                    @error('wilayah') <p class="err">{{ $message }}</p> @enderror
-                </div>
-
-                <div class="field v3-field">
-                    <label for="berkas">Berkas Legalitas</label>
-                    <input id="berkas" name="berkas" placeholder="KTP, NIB (Lengkap)" value="{{ old('berkas', $editToko?->berkas) }}">
-                    @error('berkas') <p class="err">{{ $message }}</p> @enderror
-                </div>
-
-                <div class="field v3-field">
-                    <label for="status">Status</label>
-                    <select id="status" name="status">
-                        @foreach (\App\Models\Toko::STATUS as $key => $label)
-                            <option value="{{ $key }}" @selected(old('status', $editToko?->status ?? 'menunggu') === $key)>{{ $label }}</option>
-                        @endforeach
-                    </select>
-                    @error('status') <p class="err">{{ $message }}</p> @enderror
-                </div>
-
-                <button class="btn save v3-btn-save">Simpan</button>
-                @if ($editToko)
-                    <a href="{{ route('admin.toko') }}" class="cancel">Batal edit</a>
-                @endif
-            </form>
+    {{-- ================= MODAL TAMBAH / EDIT DATA TOKO ================= --}}
+    <dialog id="modal-form-toko" class="detail-dialog v3-dialog" style="width: 100%; max-width: 460px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+            <h3 style="margin: 0;">{{ $editToko ? 'Edit Data Toko' : 'Tambah Data Toko' }}</h3>
+            @if ($editToko)
+                <a href="{{ route('admin.toko', request()->only('q', 'status', 'page')) }}" class="btn detail" style="padding: 4px 10px;">✕</a>
+            @else
+                <button type="button" class="btn detail" style="padding: 4px 10px;" onclick="document.getElementById('modal-form-toko').close()">✕</button>
+            @endif
         </div>
-    </aside>
+
+        <form method="POST" action="{{ $editToko ? route('admin.toko.update', $editToko) : route('admin.toko.store') }}">
+            @csrf
+            @if ($editToko) @method('PUT') @endif
+
+            <div class="field v3-field">
+                <label for="nama_toko">Nama Toko</label>
+                <input id="nama_toko" name="nama_toko" value="{{ old('nama_toko', $editToko?->nama_toko) }}">
+                @error('nama_toko') <p class="err">{{ $message }}</p> @enderror
+            </div>
+
+            <div class="field v3-field">
+                <label for="nama_pemilik">Nama Pemilik</label>
+                <input id="nama_pemilik" name="nama_pemilik" value="{{ old('nama_pemilik', $editToko?->nama_pemilik) }}">
+                @error('nama_pemilik') <p class="err">{{ $message }}</p> @enderror
+            </div>
+
+            <div class="field v3-field">
+                <label for="email">Email</label>
+                <input id="email" type="email" name="email" value="{{ old('email', $editToko?->email) }}">
+                @error('email') <p class="err">{{ $message }}</p> @enderror
+            </div>
+
+            <div class="field v3-field">
+                <label for="wilayah">Wilayah</label>
+                <input id="wilayah" name="wilayah" value="{{ old('wilayah', $editToko?->wilayah) }}">
+                @error('wilayah') <p class="err">{{ $message }}</p> @enderror
+            </div>
+
+            <div class="field v3-field">
+                <label for="berkas">Berkas Legalitas</label>
+                <input id="berkas" name="berkas" placeholder="KTP, NIB (Lengkap)" value="{{ old('berkas', $editToko?->berkas) }}">
+                @error('berkas') <p class="err">{{ $message }}</p> @enderror
+            </div>
+
+            <div class="field v3-field">
+                <label for="status">Status</label>
+                <select id="status" name="status">
+                    @foreach (\App\Models\Toko::STATUS as $key => $label)
+                        <option value="{{ $key }}" @selected(old('status', $editToko?->status ?? 'menunggu') === $key)>{{ $label }}</option>
+                    @endforeach
+                </select>
+                @error('status') <p class="err">{{ $message }}</p> @enderror
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: 16px;">
+                <button type="submit" class="btn save v3-btn-save" style="flex: 1;">Simpan</button>
+                @if ($editToko)
+                    <a href="{{ route('admin.toko', request()->only('q', 'status', 'page')) }}" class="btn detail" style="text-align: center;">Batal</a>
+                @else
+                    <button type="button" class="btn detail" onclick="document.getElementById('modal-form-toko').close()">Batal</button>
+                @endif
+            </div>
+        </form>
+    </dialog>
 </div>
+
+<script>
+    function bukaModalToko() {
+        const dialog = document.getElementById('modal-form-toko');
+        if (dialog) dialog.showModal();
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        @if ($editToko || $errors->any() || request()->boolean('tambah'))
+            bukaModalToko();
+        @endif
+    });
+</script>
 @endsection

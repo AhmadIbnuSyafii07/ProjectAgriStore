@@ -45,10 +45,13 @@
 
         <div class="bz-actions">
             @auth
+                <a href="{{ route('buyer.profil') }}" class="bz-act" title="Lihat & Edit Profil ({{ auth()->user()->name }})">
+                    <x-buyer.icon name="user" :size="21" /><span>{{ \Illuminate\Support\Str::words(auth()->user()->name, 1, '') }}</span>
+                </a>
                 <form method="POST" action="{{ route('logout') }}" style="display:inline;">
                     @csrf
-                    <button type="submit" class="bz-act" title="Keluar dari akun ({{ auth()->user()->name }})">
-                        <x-buyer.icon name="user" :size="21" /><span>Keluar</span>
+                    <button type="submit" class="bz-act" title="Keluar dari akun">
+                        <x-buyer.icon name="shield" :size="21" /><span>Keluar</span>
                     </button>
                 </form>
             @else

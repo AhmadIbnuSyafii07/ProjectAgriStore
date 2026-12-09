@@ -4,8 +4,10 @@
 
 @section('content')
 @php
-    $weeklyMax  = max(max($weekly), 1);
-    $monthlyMax = max(max($monthly), 1);
+    $weeklyMax     = max(max($weekly), 1);
+    $monthlyRawMap = $monthlyRaw ?? array_map(fn ($v) => $v * 1000000, $monthly);
+    $monthlyMax    = max(max($monthlyRawMap), 1);
+    $adaPendapatan = array_sum($monthlyRawMap) > 0;
 
     $total = array_sum($status);
     $pct   = fn ($n) => $total > 0 ? round($n / $total * 100) : 0;
@@ -69,8 +71,8 @@
         <h2>Penjualan 7 hari (jumlah pesanan)</h2>
         <div class="bars bars-lg">
             @foreach ($weekly as $day => $val)
-                <div class="bar-col" title="{{ $val }} pesanan">
-                    <div class="bar" style="height: {{ round($val / $weeklyMax * 100) }}%"></div>
+                <div class="bar-col" title="{{ $day }}: {{ $val }} pesanan">
+                    <div class="bar" style="height: {{ $val > 0 ? max(12, round($val / $weeklyMax * 100)) : 4 }}%; {{ $val === 0 ? 'opacity:.22;' : '' }}"></div>
                     <span>{{ $day }}</span>
                 </div>
             @endforeach
@@ -135,11 +137,19 @@
     </article>
 
     <article class="panel">
-        <h2>Pendapatan bulanan (juta rupiah)</h2>
-        <div class="bars bars-sm">
-            @foreach ($monthly as $m => $val)
-                <div class="bar-col" title="Rp {{ $val }} juta">
-                    <div class="bar" style="height: {{ round($val / $monthlyMax * 100) }}%"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+            <h2 style="margin:0;">Pendapatan bulanan ({{ now()->year }})</h2>
+            <small style="color:#64748b;font-weight:600;">Total: Rp {{ number_format(array_sum($monthlyRawMap), 0, ',', '.') }}</small>
+        </div>
+        <div class="bars bars-sm" style="height:150px;align-items:flex-end;">
+            @foreach ($monthlyRawMap as $m => $rawVal)
+                @php
+                    $barPct = $adaPendapatan && $rawVal > 0
+                        ? max(14, round($rawVal / $monthlyMax * 100))
+                        : 5;
+                @endphp
+                <div class="bar-col" title="{{ $m }}: Rp {{ number_format($rawVal, 0, ',', '.') }}">
+                    <div class="bar" style="height: {{ $barPct }}%; {{ $rawVal <= 0 ? 'opacity:.2;' : '' }}"></div>
                     <span>{{ $m }}</span>
                 </div>
             @endforeach

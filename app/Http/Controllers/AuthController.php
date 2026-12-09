@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Pengaturan;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -10,23 +11,65 @@ use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
+    private function captchaAktif(): bool
+    {
+        return (string) Pengaturan::ambil('aman_captcha', '0') === '1';
+    }
+
     public function showLogin()
     {
-        return view('auth.login');
+        $a = rand(1, 9);
+        $b = rand(1, 9);
+        session(['captcha_jawaban' => $a + $b]);
+
+        return view('auth.login', [
+            'captchaAktif' => $this->captchaAktif(),
+            'captchaSoal'  => "$a + $b",
+        ]);
     }
 
     public function login(Request $request)
     {
-        $credentials = $request->validate([
+        $rules = [
             'email'    => ['required', 'email'],
             'password' => ['required'],
-        ]);
+        ];
+
+        $messages = [];
+
+        if ($this->captchaAktif()) {
+            $rules['captcha'] = ['required', 'numeric'];
+            $messages['captcha.required'] = 'Harap isi jawaban verifikasi keamanan.';
+            $messages['captcha.numeric']  = 'Jawaban keamanan harus berupa angka.';
+        }
+
+        $validated = $request->validate($rules, $messages);
+
+        if ($this->captchaAktif() && (int) $request->input('captcha') !== (int) session('captcha_jawaban')) {
+            return back()
+                ->withErrors(['captcha' => 'Jawaban verifikasi keamanan salah, silakan hitung ulang.'])
+                ->onlyInput('email');
+        }
+
+        $credentials = [
+            'email'    => $validated['email'],
+            'password' => $validated['password'],
+        ];
 
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             return back()->withErrors(['email' => 'Email atau password salah.'])->onlyInput('email');
         }
 
         $user = Auth::user();
+
+        // Cek jika akun ditangguhkan (suspend) oleh admin
+        if (isset($user->is_active) && ! $user->is_active) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return back()->withErrors(['email' => 'Akun Anda sedang ditangguhkan oleh admin.'])->onlyInput('email');
+        }
 
         // Penjual yang tokonya belum disetujui admin tidak boleh masuk
         if ($user->role === 'vendor') {
@@ -80,7 +123,6 @@ class AuthController extends Controller
         return redirect()->route('login')->with('success', 'Registrasi berhasil, silakan login.');
     }
 
-    // Method yang sebelumnya tidak ada dan menyebabkan error
     public function registerPenjual(Request $request)
     {
         $validated = $request->validate([
@@ -99,7 +141,6 @@ class AuthController extends Controller
                 'role'     => 'vendor',
             ]);
 
-            // Masuk ke daftar toko di halaman admin dengan status "menunggu"
             DB::table('toko')->insert([
                 'user_id'      => $user->id,
                 'nama_toko'    => $validated['nama_toko'],
