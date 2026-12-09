@@ -3,70 +3,194 @@
 @section('title', 'Chat Penjual')
 
 @section('content')
-<div class="bz-wrap" style="padding: 32px 0 60px;">
-    <h1 style="font-family: 'Fraunces', serif; font-size: 28px; margin-bottom: 18px;">Chat Penjual</h1>
+<div class="bz-wrap ag-chat-page">
+
+    {{-- Banner Header Chat Penjual --}}
+    <div class="ag-cart-banner">
+        <div>
+            <nav class="ag-kat-crumb" aria-label="Breadcrumb">
+                <a href="{{ route('buyer.beranda') }}">Beranda</a>
+                <span>/</span>
+                <span>Chat Penjual</span>
+            </nav>
+            <h1>Chat Penjual Mitra</h1>
+            <p>Tanyakan ketersediaan stok pupuk, spesifikasi alat panen, hingga estimasi pengiriman langsung ke toko penjual.</p>
+        </div>
+        @if (! $tokoList->isEmpty())
+            <div class="ag-kat-count-box">
+                <strong>{{ $tokoList->count() }}</strong>
+                <span>Toko Mitra</span>
+            </div>
+        @endif
+    </div>
 
     @if ($tokoList->isEmpty())
-        <div style="background:#fff; border:1px solid #e7e2d8; border-radius:16px; padding:48px 24px; text-align:center;">
-            <p style="color:#6b665c;">Belum ada toko aktif yang tersedia untuk dihubungi.</p>
+        <div class="ag-cart-empty">
+            <div class="ag-empty-icon">
+                <x-buyer.icon name="bell" :size="34" />
+            </div>
+            <h3>Belum ada toko mitra yang tersedia</h3>
+            <p>Daftar penjual terverifikasi akan tampil di sini untuk dihubungi secara langsung.</p>
+            <a href="{{ route('buyer.katalog') }}" class="ag-kc-submit" style="display:inline-flex; align-items:center; justify-content:center; width:auto; padding:0 28px; text-decoration:none;">
+                Jelajahi Katalog Produk
+            </a>
         </div>
     @else
-        <div style="display:grid; grid-template-columns: 280px 1fr; gap:20px; background:#fff; border:1px solid #e7e2d8; border-radius:16px; overflow:hidden; min-height:480px;">
-            {{-- Daftar Toko --}}
-            <div style="border-right:1px solid #f0ece3; background:#faf8f4; padding:12px;">
-                <div style="font-size:12px; font-weight:600; color:#8a8275; text-transform:uppercase; padding:6px 10px;">Daftar Toko Mitra</div>
-                @foreach ($tokoList as $t)
-                    @php $aktif = $tokoAktif && $tokoAktif->vendor_id === $t->vendor_id; @endphp
-                    <a href="{{ route('buyer.chat', ['vendor' => $t->vendor_id]) }}"
-                       style="display:flex; justify-content:space-between; align-items:center; padding:12px; border-radius:10px; text-decoration:none; margin-bottom:4px; background:{{ $aktif ? '#4a3520' : 'transparent' }}; color:{{ $aktif ? '#fff' : '#1f1d18' }};">
-                        <div>
-                            <div style="font-weight:600; font-size:14px;">{{ $t->nama_toko }}</div>
-                            <div style="font-size:12px; opacity:0.75;">{{ $t->wilayah ?: $t->pemilik }}</div>
-                        </div>
-                        @if (($unreadMap[$t->vendor_id] ?? 0) > 0)
-                            <span style="background:#eab308; color:#1f1d18; font-size:11px; font-weight:700; padding:2px 7px; border-radius:99px;">
-                                {{ $unreadMap[$t->vendor_id] }}
-                            </span>
-                        @endif
-                    </a>
-                @endforeach
-            </div>
+        <div class="ag-chat-shell">
+            {{-- Sidebar Daftar Toko --}}
+            <aside class="ag-chat-sidebar">
+                <div class="ag-cs-head">Daftar Toko Mitra</div>
+
+                <div class="ag-cs-list">
+                    @foreach ($tokoList as $t)
+                        @php
+                            $aktif    = $tokoAktif && $tokoAktif->vendor_id === $t->vendor_id;
+                            $namaToko = preg_replace('/^(Toko\s+)+/i', 'Toko ', trim($t->nama_toko));
+                            $inisial  = mb_strtoupper(mb_substr(preg_replace('/^Toko\s+/i', '', $namaToko), 0, 2));
+                            $unread   = $unreadMap[$t->vendor_id] ?? 0;
+                        @endphp
+                        <a href="{{ route('buyer.chat', ['vendor' => $t->vendor_id]) }}"
+                           class="ag-cs-item {{ $aktif ? 'is-active' : '' }}">
+                            <div class="ag-cs-avatar">{{ $inisial }}</div>
+                            <div class="ag-cs-info">
+                                <div class="ag-cs-name">{{ $namaToko }}</div>
+                                <div class="ag-cs-sub">{{ $t->wilayah ?: $t->pemilik }}</div>
+                            </div>
+                            @if ($unread > 0)
+                                <span class="ag-cs-badge">{{ $unread }}</span>
+                            @endif
+                        </a>
+                    @endforeach
+                </div>
+            </aside>
 
             {{-- Ruang Obrolan --}}
-            <div style="display:flex; flex-direction:column; height:520px;">
+            <section class="ag-chat-main">
                 @if ($tokoAktif)
-                    <div style="padding:16px 20px; border-bottom:1px solid #f0ece3; display:flex; justify-content:space-between; align-items:center;">
-                        <div>
-                            <strong style="font-size:16px; color:#1f1d18;">{{ $tokoAktif->nama_toko }}</strong>
-                            <div style="font-size:12px; color:#6b665c;">Pemilik: {{ $tokoAktif->pemilik }} {{ $tokoAktif->wilayah ? '· ' . $tokoAktif->wilayah : '' }}</div>
+                    @php
+                        $namaAktif    = preg_replace('/^(Toko\s+)+/i', 'Toko ', trim($tokoAktif->nama_toko));
+                        $inisialAktif = mb_strtoupper(mb_substr(preg_replace('/^Toko\s+/i', '', $namaAktif), 0, 2));
+                    @endphp
+
+                    {{-- Header Toko Aktif --}}
+                    <div class="ag-cm-head">
+                        <div class="ag-cm-store">
+                            <div class="ag-cs-avatar is-lg">{{ $inisialAktif }}</div>
+                            <div>
+                                <h3>{{ $namaAktif }}</h3>
+                                <p>Pemilik: <strong>{{ $tokoAktif->pemilik }}</strong> {{ $tokoAktif->wilayah ? '· ' . $tokoAktif->wilayah : '' }}</p>
+                            </div>
                         </div>
+                        <span class="ag-ci-shop">Penjual Terverifikasi</span>
                     </div>
 
-                    <div id="chatBox" style="flex:1; padding:20px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; background:#fcfbf9;">
+                    {{-- Area Gelembung Pesan --}}
+                    <div id="chatBox" class="ag-cm-body">
                         @forelse ($messages as $m)
-                            @php $isMe = $m->sender_role === 'buyer'; @endphp
-                            <div style="align-self:{{ $isMe ? 'flex-end' : 'flex-start' }}; max-width:72%; background:{{ $isMe ? '#4a3520' : '#f0ece3' }}; color:{{ $isMe ? '#fff' : '#1f1d18' }}; padding:10px 14px; border-radius:14px; font-size:14px; line-height:1.45;">
-                                <div>{{ $m->message }}</div>
-                                <div style="font-size:11px; opacity:0.7; margin-top:4px; text-align:right;">{{ $m->created_at->format('H:i') }}</div>
+                            @php
+                                $isMe = $m->sender_role === 'buyer';
+                                $rawMsg = $m->message;
+                                $prodCard = null;
+
+                                // Deteksi pesan berformat kartu produk: [PRODUK|nama|harga|satuan|gambar] teks pesan
+                                if (preg_match('/^\[PRODUK\|([^|]*)\|([^|]*)\|([^|]*)\|([^\]]*)\]\s*(.*)$/s', $rawMsg, $match)) {
+                                    $prodCard = [
+                                        'nama'   => $match[1],
+                                        'harga'  => $match[2],
+                                        'satuan' => $match[3],
+                                        'gambar' => $match[4],
+                                    ];
+                                    $cleanText = $match[5];
+                                } else {
+                                    // Bersihkan sisa tanda bintang *...* lama agar tetap rapi
+                                    $cleanText = preg_replace('/\*([^*]+)\*/', '$1', $rawMsg);
+                                }
+                            @endphp
+
+                            <div class="ag-msg {{ $isMe ? 'is-me' : 'is-vendor' }}">
+                                @if ($prodCard)
+                                    <div class="ag-msg-pcard">
+                                        <div class="ag-msg-pthumb">
+                                            @if (! empty($prodCard['gambar']))
+                                                <img src="{{ $prodCard['gambar'] }}" alt="{{ $prodCard['nama'] }}">
+                                            @else
+                                                <x-buyer.icon name="sack" :size="24" />
+                                            @endif
+                                        </div>
+                                        <div class="ag-msg-pinfo">
+                                            <span class="ag-msg-ptag">Produk yang Ditanyakan</span>
+                                            <strong>{{ $prodCard['nama'] }}</strong>
+                                            <span>{{ $prodCard['harga'] }} {{ $prodCard['satuan'] ? '/ ' . $prodCard['satuan'] : '' }}</span>
+                                        </div>
+                                    </div>
+                                @endif
+
+                                <div class="ag-msg-text">{{ $cleanText }}</div>
+                                <div class="ag-msg-time">{{ $m->created_at->format('H:i') }}</div>
                             </div>
                         @empty
-                            <div style="margin:auto; text-align:center; color:#8a8275; font-size:14px;">
-                                Belum ada percakapan dengan <strong>{{ $tokoAktif->nama_toko }}</strong>.<br>Kirim pesan di bawah untuk menanyakan stok atau produk.
+                            <div class="ag-cm-empty">
+                                <div class="ag-cm-empty-icon">
+                                    <x-buyer.icon name="bell" :size="28" />
+                                </div>
+                                <h4>Mulai obrolan dengan {{ $namaAktif }}</h4>
+                                <p>Kirim pesan di bawah untuk menanyakan ketersediaan stok, harga grosir, atau jadwal pengiriman ke kebun Anda.</p>
                             </div>
                         @endforelse
                     </div>
 
-                    <form method="POST" action="{{ route('buyer.chat.kirim', $tokoAktif->vendor_id) }}" style="padding:14px 16px; border-top:1px solid #f0ece3; display:flex; gap:10px; background:#fff;">
+                    {{-- Kartu Rujukan Produk Otomatis dengan Foto --}}
+                    @if (request()->filled('produk'))
+                        @php
+                            $tanyaProduk = request('produk');
+                            $tanyaHarga  = request('harga');
+                            $tanyaSatuan = request('satuan');
+                            $tanyaStok   = request('stok');
+                            $tanyaGambar = request('gambar');
+                            $tanyaText   = "Halo {$namaAktif}, saya tertarik dengan produk ini. Apakah stoknya masih tersedia?";
+                            $pesanOtomatis = "[PRODUK|{$tanyaProduk}|{$tanyaHarga}|{$tanyaSatuan}|{$tanyaGambar}] {$tanyaText}";
+                        @endphp
+                        <div class="ag-chat-ref-card">
+                            <div class="ag-crc-left">
+                                <div class="ag-crc-thumb">
+                                    @if (! empty($tanyaGambar))
+                                        <img src="{{ $tanyaGambar }}" alt="{{ $tanyaProduk }}">
+                                    @else
+                                        <x-buyer.icon name="sack" :size="24" />
+                                    @endif
+                                </div>
+                                <div class="ag-crc-info">
+                                    <span class="ag-crc-tag">Produk yang Ditanyakan</span>
+                                    <strong>{{ $tanyaProduk }}</strong>
+                                    <span>{{ $tanyaHarga }} {{ $tanyaSatuan ? '/ ' . $tanyaSatuan : '' }} · Sisa stok: {{ $tanyaStok }}</span>
+                                </div>
+                            </div>
+
+                            <form method="POST" action="{{ route('buyer.chat.kirim', $tokoAktif->vendor_id) }}">
+                                @csrf
+                                <input type="hidden" name="message" value="{{ $pesanOtomatis }}">
+                                <button type="submit" class="ag-crc-send-btn">
+                                    Kirim Detail Produk →
+                                </button>
+                            </form>
+                        </div>
+                    @endif
+
+                    {{-- Form Kirim Pesan --}}
+                    <form method="POST" action="{{ route('buyer.chat.kirim', $tokoAktif->vendor_id) }}" class="ag-cm-form">
                         @csrf
-                        <input type="text" name="message" required placeholder="Tulis pesan ke {{ $tokoAktif->nama_toko }}..." autocomplete="off"
-                               style="flex:1; padding:10px 14px; border:1px solid #d6d0c4; border-radius:10px; font-family:inherit;">
-                        <button type="submit" style="padding:10px 20px; background:#4a3520; color:#fff; border:none; border-radius:10px; font-weight:600; cursor:pointer;">Kirim</button>
+                        <input type="text" name="message" required
+                               value="{{ request()->filled('produk') ? 'Halo ' . $namaAktif . ', saya ingin menanyakan ketersediaan stok ' . request('produk') . ' (' . request('harga') . ').' : '' }}"
+                               placeholder="Tulis pesan ke {{ $namaAktif }}..."
+                               autocomplete="off">
+                        <button type="submit">Kirim Pesan →</button>
                     </form>
                 @endif
-            </div>
+            </section>
         </div>
     @endif
 </div>
+
 <script>
     var box = document.getElementById('chatBox');
     if (box) box.scrollTop = box.scrollHeight;

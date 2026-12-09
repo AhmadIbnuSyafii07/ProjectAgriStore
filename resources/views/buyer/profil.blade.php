@@ -1,105 +1,174 @@
 @extends('layouts.layouts_buyer.buyer')
 
-@section('title', 'Profil Akun')
+@section('title', 'Profil Akun Saya')
 
 @section('content')
-<div class="bz-wrap" style="padding-top: 32px; padding-bottom: 56px; max-width: 960px;">
-    <div style="margin-bottom: 24px;">
-        <h1 style="font-family: 'Fraunces', serif; font-size: 28px; color: #1a2e22; margin: 0 0 6px;">Profil Akun Saya</h1>
-        <p style="color: #5f6b63; font-size: 14.5px; margin: 0;">Kelola informasi akun dan keamanan kata sandi Anda.</p>
+@php
+    $user = auth()->user();
+    $inisial = mb_strtoupper(mb_substr(trim($user->name ?? 'P'), 0, 1));
+
+    // Ambil foto profil dari kolom database (jika ada) atau cadangan session
+    $rawFoto = $user->profile_photo_path
+        ?? $user->avatar
+        ?? $user->foto
+        ?? $user->photo
+        ?? session('user_avatar_' . $user->id);
+
+    $fotoUrl = $rawFoto ? asset('storage/' . ltrim($rawFoto, '/')) : null;
+@endphp
+
+<div class="bz-wrap ag-prof-page">
+
+    {{-- Banner Header Profil --}}
+    <div class="ag-cart-banner">
+        <div>
+            <nav class="ag-kat-crumb" aria-label="Breadcrumb">
+                <a href="{{ route('buyer.beranda') }}">Beranda</a>
+                <span>/</span>
+                <span>Profil Saya</span>
+            </nav>
+            <h1>Profil Akun Saya</h1>
+            <p>Kelola foto profil, informasi identitas akun, dan keamanan kata sandi Anda dalam satu tempat.</p>
+        </div>
+
+        <div class="ag-kat-count-box">
+            <strong>Pembeli</strong>
+            <span>Akun Aktif</span>
+        </div>
     </div>
 
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; align-items: start;">
-        {{-- KARTU 1: INFORMASI PROFIL --}}
-        <div style="background: #ffffff; border: 1px solid #e4e6dc; border-radius: 16px; padding: 24px;">
-            <div style="display: flex; align-items: center; gap: 14px; padding-bottom: 18px; margin-bottom: 20px; border-bottom: 1px solid #eef0e8;">
-                <div style="width: 48px; height: 48px; border-radius: 12px; background: #143624; color: #ffffff; display: grid; place-items: center; font-weight: 700; font-size: 18px;">
-                    {{ strtoupper(substr($user->name, 0, 1)) }}
-                </div>
-                <div>
-                    <strong style="display: block; font-size: 16px; color: #16211b;">{{ $user->name }}</strong>
-                    <span style="display: inline-block; margin-top: 2px; font-size: 12px; padding: 2px 10px; border-radius: 99px; background: #e9f5ed; color: #1d6a3a; font-weight: 600;">
-                        Pembeli Terdaftar
-                    </span>
-                </div>
+    {{-- Notifikasi Sukses / Error --}}
+    @if (session('sukses'))
+        <div class="ag-prof-alert is-ok">{{ session('sukses') }}</div>
+    @endif
+    @if ($errors->any())
+        <div class="ag-prof-alert is-err">
+            <ul style="margin:0; padding-left:18px;">
+                @foreach ($errors->all() as $err)
+                    <li>{{ $err }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    {{-- Grid 2 Kolom Sejajar --}}
+    <div class="ag-prof-grid">
+
+        {{-- KARTU 1: INFORMASI PROFIL & FOTO --}}
+        <section class="ag-prof-card">
+            <div class="ag-pc-head">
+                <span class="ag-pc-tag">Identitas Akun</span>
+                <h2>Informasi Pribadi &amp; Foto</h2>
             </div>
 
-            @if (session('success'))
-                <div style="background: #e9f5ed; color: #1d6a3a; border: 1px solid #c4e3cd; border-radius: 10px; padding: 10px 14px; font-size: 13.5px; margin-bottom: 16px;">
-                    {{ session('success') }}
-                </div>
-            @endif
-
-            <form method="POST" action="{{ route('buyer.profil.update') }}">
+            <form method="POST" action="{{ route('buyer.profil.update') }}" enctype="multipart/form-data" class="ag-pc-form">
                 @csrf
                 @method('PUT')
 
-                <div style="margin-bottom: 16px;">
-                    <label for="name" style="display: block; font-size: 13.5px; font-weight: 600; color: #16211b; margin-bottom: 6px;">Nama Lengkap</label>
-                    <input id="name" type="text" name="name" value="{{ old('name', $user->name) }}" required
-                           style="width: 100%; height: 42px; padding: 0 12px; border: 1px solid #cfd5cb; border-radius: 10px; font-size: 14.5px;">
-                    @error('name') <p style="color: #a8281f; font-size: 12.5px; margin-top: 5px;">{{ $message }}</p> @enderror
+                {{-- Kotak Unggah & Pratinjau Avatar --}}
+                <div class="ag-avatar-box">
+                    <label for="input-foto-profil" class="ag-avatar-ring" title="Klik untuk ganti foto profil">
+                        <img id="preview-foto-profil"
+                             src="{{ $fotoUrl ?? '' }}"
+                             alt="Foto {{ $user->name }}"
+                             style="{{ $fotoUrl ? '' : 'display:none;' }}">
+                        <span id="preview-inisial-profil" style="{{ $fotoUrl ? 'display:none;' : '' }}">{{ $inisial }}</span>
+
+                        <span class="ag-avatar-cam" aria-hidden="true">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                                <circle cx="12" cy="13" r="4"></circle>
+                            </svg>
+                        </span>
+                    </label>
+
+                    <div class="ag-avatar-meta">
+                        <strong>{{ $user->name }}</strong>
+                        <span class="ag-ci-shop">Pembeli Terdaftar</span>
+                        <label for="input-foto-profil" class="ag-upload-link">
+                            Pilih Foto Profil (JPG/PNG, maks. 2MB)
+                        </label>
+                        <input type="file" id="input-foto-profil" name="foto_profil" accept="image/png,image/jpeg,image/webp" hidden>
+                    </div>
                 </div>
 
-                <div style="margin-bottom: 16px;">
-                    <label for="email" style="display: block; font-size: 13.5px; font-weight: 600; color: #16211b; margin-bottom: 6px;">Alamat Email</label>
-                    <input id="email" type="email" name="email" value="{{ old('email', $user->email) }}" required
-                           style="width: 100%; height: 42px; padding: 0 12px; border: 1px solid #cfd5cb; border-radius: 10px; font-size: 14.5px;">
-                    @error('email') <p style="color: #a8281f; font-size: 12.5px; margin-top: 5px;">{{ $message }}</p> @enderror
+                <div class="ag-field">
+                    <label for="prof-name">Nama Lengkap</label>
+                    <input type="text" id="prof-name" name="name" value="{{ old('name', $user->name) }}" required>
                 </div>
 
-                <div style="margin-bottom: 20px;">
-                    <label style="display: block; font-size: 13.5px; font-weight: 600; color: #16211b; margin-bottom: 6px;">Bergabung Sejak</label>
-                    <input type="text" value="{{ $user->created_at ? $user->created_at->format('d M Y') : '-' }}" disabled
-                           style="width: 100%; height: 42px; padding: 0 12px; border: 1px solid #e4e6dc; background: #f6f7f2; color: #6c7770; border-radius: 10px; font-size: 14px;">
+                <div class="ag-field">
+                    <label for="prof-email">Alamat Email</label>
+                    <input type="email" id="prof-email" name="email" value="{{ old('email', $user->email) }}" required>
                 </div>
 
-                <button type="submit" style="width: 100%; height: 44px; background: #143624; color: #ffffff; border: 0; border-radius: 10px; font-weight: 600; font-size: 14.5px; cursor: pointer;">
+                <div class="ag-field">
+                    <label>Bergabung Sejak</label>
+                    <input type="text" value="{{ $user->created_at?->translatedFormat('d F Y') ?? '-' }}" disabled>
+                </div>
+
+                <button type="submit" class="ag-prof-btn is-green">
                     Simpan Perubahan Profil
                 </button>
             </form>
-        </div>
+        </section>
 
-        {{-- KARTU 2: UBAH KATA SANDI --}}
-        <div style="background: #ffffff; border: 1px solid #e4e6dc; border-radius: 16px; padding: 24px;">
-            <h2 style="font-size: 17px; font-weight: 700; color: #16211b; margin: 0 0 4px;">Keamanan Kata Sandi</h2>
-            <p style="font-size: 13.5px; color: #5f6b63; margin: 0 0 20px;">Gunakan minimal 8 karakter untuk menjaga keamanan akun.</p>
+        {{-- KARTU 2: KEAMANAN KATA SANDI --}}
+        <section class="ag-prof-card is-brown-accent">
+            <div class="ag-pc-head">
+                <span class="ag-pc-tag is-gold">Proteksi Akun</span>
+                <h2>Keamanan Kata Sandi</h2>
+                <p>Gunakan kombinasi minimal 8 karakter huruf dan angka agar akun Anda tetap aman.</p>
+            </div>
 
-            @if (session('success_password'))
-                <div style="background: #e9f5ed; color: #1d6a3a; border: 1px solid #c4e3cd; border-radius: 10px; padding: 10px 14px; font-size: 13.5px; margin-bottom: 16px;">
-                    {{ session('success_password') }}
-                </div>
-            @endif
-
-            <form method="POST" action="{{ route('buyer.profil.password') }}">
+            <form method="POST" action="{{ route('buyer.profil.password') }}" class="ag-pc-form">
                 @csrf
                 @method('PUT')
 
-                <div style="margin-bottom: 16px;">
-                    <label for="current_password" style="display: block; font-size: 13.5px; font-weight: 600; color: #16211b; margin-bottom: 6px;">Kata Sandi Saat Ini</label>
-                    <input id="current_password" type="password" name="current_password" required
-                           style="width: 100%; height: 42px; padding: 0 12px; border: 1px solid #cfd5cb; border-radius: 10px; font-size: 14.5px;">
-                    @error('current_password') <p style="color: #a8281f; font-size: 12.5px; margin-top: 5px;">{{ $message }}</p> @enderror
+                <div class="ag-field">
+                    <label for="cur-pass">Kata Sandi Saat Ini</label>
+                    <input type="password" id="cur-pass" name="current_password" placeholder="Masukkan kata sandi lama" required>
                 </div>
 
-                <div style="margin-bottom: 16px;">
-                    <label for="password" style="display: block; font-size: 13.5px; font-weight: 600; color: #16211b; margin-bottom: 6px;">Kata Sandi Baru</label>
-                    <input id="password" type="password" name="password" required
-                           style="width: 100%; height: 42px; padding: 0 12px; border: 1px solid #cfd5cb; border-radius: 10px; font-size: 14.5px;">
-                    @error('password') <p style="color: #a8281f; font-size: 12.5px; margin-top: 5px;">{{ $message }}</p> @enderror
+                <div class="ag-field">
+                    <label for="new-pass">Kata Sandi Baru</label>
+                    <input type="password" id="new-pass" name="password" placeholder="Minimal 8 karakter" required>
                 </div>
 
-                <div style="margin-bottom: 20px;">
-                    <label for="password_confirmation" style="display: block; font-size: 13.5px; font-weight: 600; color: #16211b; margin-bottom: 6px;">Konfirmasi Kata Sandi Baru</label>
-                    <input id="password_confirmation" type="password" name="password_confirmation" required
-                           style="width: 100%; height: 42px; padding: 0 12px; border: 1px solid #cfd5cb; border-radius: 10px; font-size: 14.5px;">
+                <div class="ag-field">
+                    <label for="conf-pass">Konfirmasi Kata Sandi Baru</label>
+                    <input type="password" id="conf-pass" name="password_confirmation" placeholder="Ulangi kata sandi baru" required>
                 </div>
 
-                <button type="submit" style="width: 100%; height: 44px; background: #3b2412; color: #ffffff; border: 0; border-radius: 10px; font-weight: 600; font-size: 14.5px; cursor: pointer;">
+                <div class="ag-pass-tip">
+                    Tip: Hindari menggunakan tanggal lahir atau kata sandi yang sama dengan layanan lain.
+                </div>
+
+                <button type="submit" class="ag-prof-btn is-brown">
                     Perbarui Kata Sandi
                 </button>
             </form>
-        </div>
+        </section>
+
     </div>
 </div>
+
+{{-- Pratinjau Foto Profil Seketika Sebelum Disimpan --}}
+<script>
+    document.getElementById('input-foto-profil')?.addEventListener('change', function (e) {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+            const img = document.getElementById('preview-foto-profil');
+            const init = document.getElementById('preview-inisial-profil');
+            if (img) {
+                img.src = ev.target.result;
+                img.style.display = 'block';
+            }
+            if (init) init.style.display = 'none';
+        };
+        reader.readAsDataURL(file);
+    });
+</script>
 @endsection

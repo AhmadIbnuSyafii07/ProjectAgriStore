@@ -10,6 +10,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 
 class PembeliController extends Controller
 {
@@ -91,21 +93,22 @@ class PembeliController extends Controller
                 $kategoriAsli = $item->category->category_name ?? 'Lainnya';
                 $namaKategori = array_key_exists($kategoriAsli, self::KATEGORI) ? $kategoriAsli : 'Lainnya';
                 $ikon         = self::KATEGORI[$namaKategori];
-                $namaToko     = $namaTokoMap[$item->vendor_id];
+                $namaToko = preg_replace('/^(Toko\s+)+/i', 'Toko ', trim($namaTokoMap[$item->vendor_id]));
 
                 return [
-                    'id'       => $item->id,
-                    'nama'     => $item->product_name,
-                    'toko'     => $namaToko,
-                    'rating'   => 5.0,
-                    'ulasan'   => 0,
-                    'harga'    => (float) $item->price,
-                    'satuan'   => $item->weight_gram >= 1000 ? ($item->weight_gram / 1000) . ' Kg' : $item->weight_gram . ' gr',
-                    'kategori' => $namaKategori,
-                    'ikon'     => $ikon,
-                    'gambar'   => $item->image_url,
-                    'label'    => $item->created_at?->greaterThanOrEqualTo(now()->subDays(7)) ? 'Baru' : null,
-                    'stok'     => (int) $item->stock,
+                    'id'        => $item->id,
+                    'vendor_id' => $item->vendor_id,
+                    'nama'      => $item->product_name,
+                    'toko'      => $namaToko,
+                    'rating'    => 5.0,
+                    'ulasan'    => 0,
+                    'harga'     => (float) $item->price,
+                    'satuan'    => $item->weight_gram >= 1000 ? ($item->weight_gram / 1000) . ' Kg' : $item->weight_gram . ' gr',
+                    'kategori'  => $namaKategori,
+                    'ikon'      => $ikon,
+                    'gambar'    => $item->image_url,
+                    'label'     => $item->created_at?->greaterThanOrEqualTo(now()->subDays(7)) ? 'Baru' : null,
+                    'stok'      => (int) $item->stock,
                 ];
             });
     }
@@ -187,17 +190,43 @@ class PembeliController extends Controller
         $user = auth()->user();
 
         $validated = $request->validate([
-            'name'  => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'name'        => ['required', 'string', 'max:120'],
+            'email'       => ['required', 'email', 'max:150', 'unique:users,email,' . $user->id],
+            'foto_profil' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ], [
-            'name.required'  => 'Nama lengkap wajib diisi.',
-            'email.required' => 'Alamat email wajib diisi.',
-            'email.unique'   => 'Email tersebut sudah digunakan akun lain.',
+            'name.required'     => 'Nama lengkap wajib diisi.',
+            'email.required'    => 'Alamat email wajib diisi.',
+            'email.unique'      => 'Alamat email sudah digunakan akun lain.',
+            'foto_profil.image' => 'File harus berupa gambar (JPG, PNG, atau WEBP).',
+            'foto_profil.max'   => 'Ukuran foto maksimal 2 MB.',
         ]);
 
-        $user->update($validated);
+        $dataUpdate = [
+            'name'  => $validated['name'],
+            'email' => $validated['email'],
+        ];
 
-        return back()->with('success', 'Data profil berhasil diperbarui.');
+        // Cek kolom foto yang tersedia di tabel users (profile_photo_path / avatar / foto)
+        $kolomFoto = collect(['profile_photo_path', 'avatar', 'foto', 'photo'])
+            ->first(fn ($col) => Schema::hasColumn('users', $col));
+
+        if ($request->hasFile('foto_profil')) {
+            $path = $request->file('foto_profil')->store('profil', 'public');
+
+            if ($kolomFoto) {
+                if (! empty($user->{$kolomFoto})) {
+                    Storage::disk('public')->delete($user->{$kolomFoto});
+                }
+                $dataUpdate[$kolomFoto] = $path;
+            } else {
+                // Cadangan otomatis di session jika tabel users belum memiliki kolom foto
+                session(['user_avatar_' . $user->id => $path]);
+            }
+        }
+
+        $user->update($dataUpdate);
+
+        return back()->with('sukses', 'Profil dan foto akun berhasil diperbarui.');
     }
 
     public function updatePassword(Request $request)

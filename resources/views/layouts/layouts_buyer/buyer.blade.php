@@ -58,18 +58,9 @@
                     <span>Keranjang</span>
                 </a>
 
-                @php
-                    $jmlNotif = 0;
-                    if (auth()->check()) {
-                        $terakhirBaca = session('notif_terakhir_dibaca');
-                        $jmlNotif = \App\Models\Order::where('buyer_id', auth()->id())
-                            ->when($terakhirBaca, fn ($q) => $q->where('updated_at', '>', $terakhirBaca))
-                            ->count();
-                    }
-                @endphp
                 <a href="{{ route('buyer.notifikasi') }}" class="bz-act">
                     <x-buyer.icon name="bell" :size="21" />
-                    <i class="bz-count">{{ $jmlNotif }}</i>
+                    <i class="bz-count">{{ $notifBelumDibaca ?? 0 }}</i>
                     <span>Notifikasi</span>
                 </a>
 
@@ -78,10 +69,25 @@
 
                 {{-- Aksi Akun --}}
                 @auth
-                    <a href="{{ route('buyer.profil') }}" class="bz-act" title="Lihat & Edit Profil ({{ auth()->user()->name }})">
-                        <x-buyer.icon name="user" :size="21" />
-                        <span>{{ \Illuminate\Support\Str::words(auth()->user()->name, 1, '') }}</span>
+                    @php
+                        $navUser = auth()->user();
+                        $navRawFoto = $navUser->profile_photo_path
+                            ?? $navUser->avatar
+                            ?? $navUser->foto
+                            ?? $navUser->photo
+                            ?? session('user_avatar_' . $navUser->id);
+                        $navFotoUrl = $navRawFoto ? asset('storage/' . ltrim($navRawFoto, '/')) : null;
+                    @endphp
+
+                    <a href="{{ route('buyer.profil') }}" class="bz-act ag-nav-prof-link" title="Lihat & Edit Profil ({{ $navUser->name }})">
+                        @if ($navFotoUrl)
+                            <img src="{{ $navFotoUrl }}" alt="{{ $navUser->name }}" class="ag-nav-avatar-img">
+                        @else
+                            <x-buyer.icon name="user" :size="21" />
+                        @endif
+                        <span>{{ \Illuminate\Support\Str::words($navUser->name, 1, '') }}</span>
                     </a>
+
                     <form method="POST" action="{{ route('logout') }}" style="display:inline;">
                         @csrf
                         <button type="submit" class="bz-act" title="Keluar dari akun" style="color: #8c2d19;">
@@ -181,7 +187,7 @@
             </div>
             <div>
                 <h4>Penjual</h4>
-                <button type="button" data-soon="Pendaftaran penjual dibuat bersama modul autentikasi.">Daftar Jadi Penjual</button>
+                <a href="{{ route('penjual.register') }}">Daftar Jadi Penjual</a>
                 <a href="{{ route('buyer.beranda') }}#langkah">Cara Belanja</a>
             </div>
             <div>

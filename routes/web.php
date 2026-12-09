@@ -23,14 +23,15 @@ Route::middleware('guest')->group(function () {
 
     Route::view('/register', 'auth.register')->name('register');
     Route::post('/register', [AuthController::class, 'register'])->name('register.process');
-
-    Route::view('/penjual/register', 'auth.register-seller')->name('penjual.register');
-    Route::post('/penjual/register', [AuthController::class, 'registerPenjual'])->name('penjual.register.process');
-
-    // Kompatibilitas sementara untuk view lama
-    Route::redirect('/seller/register', '/penjual/register')->name('seller.register');
-    Route::post('/seller/register', [AuthController::class, 'registerPenjual'])->name('seller.register.process');
 });
+
+// Pendaftaran Penjual (bisa diakses oleh pengunjung maupun pembeli yang sudah login)
+Route::view('/penjual/register', 'auth.register-seller')->name('penjual.register');
+Route::post('/penjual/register', [AuthController::class, 'registerPenjual'])->name('penjual.register.process');
+
+// Kompatibilitas sementara untuk view lama
+Route::redirect('/seller/register', '/penjual/register')->name('seller.register');
+Route::post('/seller/register', [AuthController::class, 'registerPenjual'])->name('seller.register.process');
 
 Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware('auth')

@@ -17,9 +17,10 @@ class KeranjangController extends Controller
 {
     private const KATEGORI = [
         'Pupuk'             => 'sack',
-        'Alat Panen'        => 'egrek',
-        'Alat Semprot'      => 'sprayer',
+        'Alat Panen'        => 'sickle',
+        'Alat Semprot'      => 'spray',
         'Keselamatan Kerja' => 'helmet',
+        'Lainnya'           => 'box',
     ];
 
     public function index()
