@@ -13,13 +13,26 @@ class ChatController extends Controller
     {
         $vendorId = auth()->id();
 
-        // Daftar pembeli yang pernah mengirim/menerima pesan dengan toko ini
+        // Urutkan pembeli berdasarkan pesan terbaru
         $buyerIds = Message::where('vendor_id', $vendorId)
-            ->select('buyer_id')
-            ->distinct()
+            ->selectRaw('buyer_id, MAX(id) as last_msg_id')
+            ->groupBy('buyer_id')
+            ->orderByDesc('last_msg_id')
             ->pluck('buyer_id');
 
-        $buyers = User::whereIn('id', $buyerIds)->get();
+        $buyersMap = User::whereIn('id', $buyerIds)->get()->keyBy('id');
+        $buyers = $buyerIds->map(fn ($id) => $buyersMap->get($id))->filter()->values();
+
+        // Pesan terakhir per pembeli untuk pratinjau di sidebar
+        $lastMessages = Message::where('vendor_id', $vendorId)
+            ->whereIn('id', function ($q) use ($vendorId) {
+                $q->selectRaw('MAX(id)')
+                    ->from('messages')
+                    ->where('vendor_id', $vendorId)
+                    ->groupBy('buyer_id');
+            })
+            ->get()
+            ->keyBy('buyer_id');
 
         $unreadMap = Message::where('vendor_id', $vendorId)
             ->where('sender_role', 'buyer')
@@ -45,20 +58,42 @@ class ChatController extends Controller
                 ->get();
         }
 
-        return view('seller.chat.index', compact('buyers', 'buyerAktif', 'messages', 'unreadMap'));
+        return view('seller.chat.index', compact(
+            'buyers',
+            'buyerAktif',
+            'messages',
+            'unreadMap',
+            'lastMessages'
+        ));
     }
 
     public function kirim(Request $request, User $buyer)
     {
         $data = $request->validate([
-            'message' => 'required|string|max:1000',
+            'message' => 'nullable|string|max:1000',
+            'foto'    => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+        ], [
+            'foto.image' => 'Lampiran harus berupa file gambar (JPG, PNG, WEBP).',
+            'foto.max'   => 'Ukuran foto maksimal 2 MB.',
         ]);
+
+        $teks = trim((string) ($data['message'] ?? ''));
+
+        if ($teks === '' && ! $request->hasFile('foto')) {
+            return back()->with('error', 'Tulis pesan atau pilih foto terlebih dahulu.');
+        }
+
+        if ($request->hasFile('foto')) {
+            $path = $request->file('foto')->store('chat-media', 'public');
+            $urlFoto = asset('storage/' . $path);
+            $teks = '[FOTO|' . $urlFoto . '] ' . $teks;
+        }
 
         Message::create([
             'buyer_id'    => $buyer->id,
             'vendor_id'   => auth()->id(),
             'sender_role' => 'vendor',
-            'message'     => $data['message'],
+            'message'     => trim($teks),
             'is_read'     => false,
         ]);
 

@@ -10,8 +10,10 @@ class OrderController extends Controller
 {
     public function index(Request $request)
     {
-        $orders = Order::with(['buyer', 'items.product'])
-            ->where('vendor_id', auth()->id())
+        $vid = auth()->id();
+
+        $orders = Order::with(['buyer', 'items.product', 'payment'])
+            ->where('vendor_id', $vid)
             ->when($request->status === 'new', fn ($q) => $q->whereIn('order_status', ['pending_payment', 'processing']))
             ->when(in_array($request->status, ['shipped', 'completed', 'cancelled']), fn ($q) => $q->where('order_status', $request->status))
             ->when($request->q, function ($q, $v) {
@@ -20,9 +22,28 @@ class OrderController extends Controller
                       ->orWhereHas('buyer', fn ($b) => $b->where('name', 'like', "%{$v}%"));
                 });
             })
-            ->latest()->paginate(10)->withQueryString();
+            ->latest()
+            ->paginate(10)
+            ->withQueryString();
 
-        return view('seller.orders.index', compact('orders'));
+        $rawCounts = Order::where('vendor_id', $vid)
+            ->selectRaw('order_status, COUNT(*) as total')
+            ->groupBy('order_status')
+            ->pluck('total', 'order_status');
+
+        $statusCounts = [
+            'all'       => (int) $rawCounts->sum(),
+            'new'       => (int) (($rawCounts['pending_payment'] ?? 0) + ($rawCounts['processing'] ?? 0)),
+            'shipped'   => (int) ($rawCounts['shipped'] ?? 0),
+            'completed' => (int) ($rawCounts['completed'] ?? 0),
+            'cancelled' => (int) ($rawCounts['cancelled'] ?? 0),
+        ];
+
+        $paidTotal = (float) Order::where('vendor_id', $vid)
+            ->where('payment_status', 'paid')
+            ->sum('grand_total');
+
+        return view('seller.orders.index', compact('orders', 'statusCounts', 'paidTotal'));
     }
 
     public function show(Order $order)
@@ -58,16 +79,30 @@ class OrderController extends Controller
     /** Input nomor resi -> status pesanan menjadi Dikirim */
     public function ship(Request $request, Order $order)
     {
-        $this->own($order);
-        $data = $request->validate(['tracking_number' => 'required|string|max:60']);
+        abort_if($order->vendor_id !== auth()->id(), 403);
 
-        if ($order->payment_status !== 'paid' || $order->order_status !== 'processing') {
+        $isCod = str_contains(strtoupper((string) ($order->payment?->payment_method ?? '')), 'COD');
+
+        if ($order->payment_status !== 'paid' && ! $isCod) {
             return back()->with('error', 'Pesanan hanya bisa dikirim setelah pembayaran Valid.');
         }
 
-        $order->update(['tracking_number' => $data['tracking_number'], 'order_status' => 'shipped']);
+        if ($order->order_status !== 'processing') {
+            return back()->with('error', 'Status pesanan tidak valid untuk dikirim.');
+        }
 
-        return back()->with('success', 'Nomor resi tersimpan. Status pesanan menjadi Dikirim.');
+        $validated = $request->validate([
+            'tracking_number' => ['required', 'string', 'max:100'],
+        ], [
+            'tracking_number.required' => 'Nomor resi ekspedisi wajib diisi.',
+        ]);
+
+        $order->update([
+            'tracking_number' => $validated['tracking_number'],
+            'order_status'    => 'shipped',
+        ]);
+
+        return back()->with('success', 'Nomor resi berhasil disimpan dan pesanan sedang dikirim.');
     }
 
     private function own(Order $order): void

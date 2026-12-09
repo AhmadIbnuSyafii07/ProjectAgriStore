@@ -69,6 +69,7 @@ Route::name('buyer.')->group(function () {
         Route::get('/profil', [PembeliController::class, 'profil'])->name('profil');
         Route::put('/profil', [PembeliController::class, 'updateProfil'])->name('profil.update');
         Route::put('/profil/password', [PembeliController::class, 'updatePassword'])->name('profil.password');
+        Route::post('/pesanan-saya/{order}/ulasan', [KeranjangController::class, 'simpanUlasan'])->name('pesanan.ulasan');
     });
 });
 

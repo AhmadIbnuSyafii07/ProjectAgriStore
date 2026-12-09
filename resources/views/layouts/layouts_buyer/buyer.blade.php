@@ -207,6 +207,87 @@
 
     <div class="bz-toast" id="bz-toast"></div>
 
+    {{-- ============ MODAL DAFTAR ULASAN PRODUK ============ --}}
+    <div id="agReviewModal" class="ag-rev-modal" aria-hidden="true" onclick="if(event.target === this) tutupModalUlasan()">
+        <div class="ag-rev-dialog" role="dialog" aria-modal="true" aria-labelledby="agRevTitle">
+            <div class="ag-rev-head">
+                <div>
+                    <span class="ag-rev-kicker">Ulasan Pembeli Terverifikasi</span>
+                    <h3 id="agRevTitle">Nama Produk</h3>
+                </div>
+                <button type="button" class="ag-rev-close" onclick="tutupModalUlasan()" aria-label="Tutup">&times;</button>
+            </div>
+
+            <div class="ag-rev-summary">
+                <strong id="agRevAvg">0,0</strong>
+                <div>
+                    <div id="agRevStars" class="ag-rev-stars">★★★★★</div>
+                    <span id="agRevCount">0 ulasan pembeli</span>
+                </div>
+            </div>
+
+            <div id="agRevList" class="ag-rev-list"></div>
+        </div>
+    </div>
+
+    <script>
+        function bukaModalUlasan(namaProduk, rataRating, jumlahUlasan, daftarUlasan) {
+            const modal = document.getElementById('agReviewModal');
+            if (!modal) return;
+
+            document.getElementById('agRevTitle').textContent = namaProduk || 'Produk';
+            document.getElementById('agRevAvg').textContent = Number(rataRating || 0).toFixed(1).replace('.', ',');
+            document.getElementById('agRevCount').textContent = `${jumlahUlasan || 0} ulasan pembeli`;
+
+            const bulat = Math.round(Number(rataRating || 0));
+            document.getElementById('agRevStars').textContent = '★'.repeat(bulat) + '☆'.repeat(Math.max(0, 5 - bulat));
+
+            const listEl = document.getElementById('agRevList');
+            listEl.innerHTML = '';
+
+            if (!Array.isArray(daftarUlasan) || daftarUlasan.length === 0) {
+                listEl.innerHTML = '<p class="ag-rev-empty">Belum ada komentar tertulis untuk produk ini.</p>';
+            } else {
+                daftarUlasan.forEach(item => {
+                    const bintang = Math.min(5, Math.max(1, Number(item.rating || 5)));
+                    const card = document.createElement('div');
+                    card.className = 'ag-rev-item';
+                    card.innerHTML = `
+                        <div class="ag-rev-item-top">
+                            <strong>${escapeHtmlUlasan(item.nama || 'Pembeli')}</strong>
+                            <span>${escapeHtmlUlasan(item.tanggal || '')}</span>
+                        </div>
+                        <div class="ag-rev-item-stars">${'★'.repeat(bintang)}${'☆'.repeat(5 - bintang)}</div>
+                        <p>${escapeHtmlUlasan(item.komen || 'Produk sesuai deskripsi dan dikirim dengan baik.')}</p>
+                    `;
+                    listEl.appendChild(card);
+                });
+            }
+
+            modal.classList.add('open');
+            modal.setAttribute('aria-hidden', 'false');
+        }
+
+        function tutupModalUlasan() {
+            const modal = document.getElementById('agReviewModal');
+            if (!modal) return;
+            modal.classList.remove('open');
+            modal.setAttribute('aria-hidden', 'true');
+        }
+
+        function escapeHtmlUlasan(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') tutupModalUlasan();
+        });
+    </script>
+
     <script src="{{ asset('js/buyer-home.js') }}?v={{ filemtime(public_path('js/buyer-home.js')) }}" defer></script>
 
 </body>

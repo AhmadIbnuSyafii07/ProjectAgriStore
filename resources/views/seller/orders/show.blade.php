@@ -3,6 +3,10 @@
 @section('title', 'Pesanan ' . $order->order_number)
 
 @section('content')
+@php
+    $isCod = str_contains(strtoupper((string) ($order->payment?->payment_method ?? '')), 'COD');
+@endphp
+
 <div class="page-head">
     <div>
         <h1>Pesanan #{{ $order->order_number }}</h1>
@@ -21,7 +25,14 @@
             <dt>Pembeli</dt><dd>{{ $order->buyer?->name }}</dd>
             <dt>Email</dt><dd>{{ $order->buyer?->email }}</dd>
             <dt>Status pesanan</dt><dd><span class="chip chip-{{ $order->order_status }}">{{ $order->order_label }}</span></dd>
-            <dt>Status bayar</dt><dd><span class="chip chip-{{ $order->payment_status }}">{{ $order->payment_label }}</span></dd>
+            <dt>Status bayar</dt>
+            <dd>
+                @if ($isCod && $order->payment_status !== 'paid')
+                    <span class="chip" style="background:#fef3c7; color:#92400e; border:1px solid #f59e0b;">COD (Bayar di Tempat)</span>
+                @else
+                    <span class="chip chip-{{ $order->payment_status }}">{{ $order->payment_label }}</span>
+                @endif
+            </dd>
             <dt>No. resi</dt><dd>{{ $order->tracking_number ?? '-' }}</dd>
             <dt>Total tagihan</dt><dd>Rp {{ number_format($order->grand_total, 0, ',', '.') }}</dd>
         </dl>
@@ -34,7 +45,9 @@
             <dt>Tanggal valid</dt><dd>{{ $order->payment?->payment_date?->format('d/m/Y H:i') ?? '-' }}</dd>
             <dt>Bukti transfer</dt>
             <dd>
-                @if ($order->payment?->proof_url)
+                @if ($isCod)
+                    <span class="muted">Tidak memerlukan bukti transfer — dibayar tunai saat kurir tiba di lokasi pembeli.</span>
+                @elseif ($order->payment?->proof_url)
                     <a href="{{ $order->payment->proof_url }}" target="_blank"><img class="proof" src="{{ $order->payment->proof_url }}" alt="Bukti transfer"></a>
                 @else
                     <span class="muted">Belum ada file bukti.</span>
@@ -43,7 +56,7 @@
         </dl>
 
         <div class="actions no-print" style="margin-top:16px">
-            @if ($order->payment_status === 'waiting')
+            @if (! $isCod && $order->payment_status === 'waiting')
                 <form method="POST" action="{{ route('seller.orders.payment', $order) }}">
                     @csrf @method('PATCH')
                     <input type="hidden" name="action" value="valid">
@@ -81,7 +94,7 @@
     </div>
 </section>
 
-@if ($order->payment_status === 'paid' && $order->order_status === 'processing')
+@if (($order->payment_status === 'paid' || $isCod) && $order->order_status === 'processing')
     <section class="panel no-print">
         <h2>Kirim pesanan</h2>
         <form method="POST" action="{{ route('seller.orders.ship', $order) }}" class="inline-edit">

@@ -84,7 +84,7 @@ class PembeliController extends Controller
             ->where('status', 'aktif')
             ->pluck('nama_toko', 'user_id');
 
-        return Product::with(['category', 'vendor'])
+        return Product::with(['category', 'vendor', 'reviews.user'])
             ->where('is_active', true)
             ->whereIn('vendor_id', $namaTokoMap->keys())
             ->latest()
@@ -93,22 +93,31 @@ class PembeliController extends Controller
                 $kategoriAsli = $item->category->category_name ?? 'Lainnya';
                 $namaKategori = array_key_exists($kategoriAsli, self::KATEGORI) ? $kategoriAsli : 'Lainnya';
                 $ikon         = self::KATEGORI[$namaKategori];
-                $namaToko = preg_replace('/^(Toko\s+)+/i', 'Toko ', trim($namaTokoMap[$item->vendor_id]));
+                $namaToko     = preg_replace('/^(Toko\s+)+/i', 'Toko ', trim($namaTokoMap[$item->vendor_id]));
+
+                $jumlahUlasan = $item->reviews->count();
+                $rataRating   = $jumlahUlasan > 0 ? round($item->reviews->avg('rating'), 1) : 0;
 
                 return [
-                    'id'        => $item->id,
-                    'vendor_id' => $item->vendor_id,
-                    'nama'      => $item->product_name,
-                    'toko'      => $namaToko,
-                    'rating'    => 5.0,
-                    'ulasan'    => 0,
-                    'harga'     => (float) $item->price,
-                    'satuan'    => $item->weight_gram >= 1000 ? ($item->weight_gram / 1000) . ' Kg' : $item->weight_gram . ' gr',
-                    'kategori'  => $namaKategori,
-                    'ikon'      => $ikon,
-                    'gambar'    => $item->image_url,
-                    'label'     => $item->created_at?->greaterThanOrEqualTo(now()->subDays(7)) ? 'Baru' : null,
-                    'stok'      => (int) $item->stock,
+                    'id'          => $item->id,
+                    'vendor_id'   => $item->vendor_id,
+                    'nama'        => $item->product_name,
+                    'toko'        => $namaToko,
+                    'rating'      => $rataRating,
+                    'ulasan'      => $jumlahUlasan,
+                    'list_ulasan' => $item->reviews->sortByDesc('created_at')->take(5)->map(fn ($r) => [
+                        'nama'    => $r->user->name ?? 'Pembeli',
+                        'rating'  => $r->rating,
+                        'komen'   => $r->komentar,
+                        'tanggal' => $r->created_at?->diffForHumans() ?? '',
+                    ])->values()->all(),
+                    'harga'       => (float) $item->price,
+                    'satuan'      => $item->weight_gram >= 1000 ? ($item->weight_gram / 1000) . ' Kg' : $item->weight_gram . ' gr',
+                    'kategori'    => $namaKategori,
+                    'ikon'        => $ikon,
+                    'gambar'      => $item->image_url,
+                    'label'       => $item->created_at?->greaterThanOrEqualTo(now()->subDays(7)) ? 'Baru' : null,
+                    'stok'        => (int) $item->stock,
                 ];
             });
     }

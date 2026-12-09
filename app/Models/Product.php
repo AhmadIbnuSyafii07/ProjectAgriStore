@@ -40,4 +40,9 @@ class Product extends Model
     {
         return $this->stock <= self::LOW_STOCK;
     }
+
+    public function reviews() 
+    { 
+        return $this->hasMany(Review::class); 
+    }
 }

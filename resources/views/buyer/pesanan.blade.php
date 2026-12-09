@@ -21,10 +21,10 @@
         </div>
     </div>
 
-    @if (session('success'))
+    @if (session('success') || session('sukses'))
         <div class="ag-alert success">
             <x-buyer.icon name="check" :size="18" />
-            <span>{{ session('success') }}</span>
+            <span>{{ session('success') ?? session('sukses') }}</span>
         </div>
     @endif
     @if (session('error'))
@@ -84,12 +84,44 @@
                 </div>
             </div>
 
-            {{-- Daftar Produk --}}
+            {{-- Daftar Produk & Form Ulasan Jika Pesanan Selesai --}}
             <div class="ag-oc-items">
                 @foreach ($order->items as $item)
-                    <div class="ag-oc-item-row">
-                        <span>{{ $item->product->product_name ?? 'Produk' }} <b>× {{ $item->quantity }}</b></span>
-                        <b>Rp {{ number_format($item->price_at_purchase * $item->quantity, 0, ',', '.') }}</b>
+                    <div class="ag-oc-item-block">
+                        <div class="ag-oc-item-row">
+                            <span>{{ $item->product->product_name ?? 'Produk' }} <b>× {{ $item->quantity }}</b></span>
+                            <b>Rp {{ number_format($item->price_at_purchase * $item->quantity, 0, ',', '.') }}</b>
+                        </div>
+
+                        @if ($order->order_status === 'completed' && $item->product_id)
+                            @php
+                                $ulasanSaya = \App\Models\Review::where('order_id', $order->id)
+                                    ->where('product_id', $item->product_id)
+                                    ->where('user_id', auth()->id())
+                                    ->first();
+                            @endphp
+
+                            @if ($ulasanSaya)
+                                <div class="ag-reviewed-box">
+                                    <span class="ag-reviewed-stars">{{ str_repeat('★', $ulasanSaya->rating) }}{{ str_repeat('☆', 5 - $ulasanSaya->rating) }}</span>
+                                    <span>Ulasan Anda: <b>"{{ $ulasanSaya->komentar ?: 'Produk sesuai deskripsi.' }}"</b></span>
+                                </div>
+                            @else
+                                <form method="POST" action="{{ route('buyer.pesanan.ulasan', $order->id) }}" class="ag-review-inline-form">
+                                    @csrf
+                                    <input type="hidden" name="product_id" value="{{ $item->product_id }}">
+                                    <select name="rating" required aria-label="Pilih rating bintang">
+                                        <option value="5">★★★★★ (5 - Sangat Bagus)</option>
+                                        <option value="4">★★★★☆ (4 - Bagus)</option>
+                                        <option value="3">★★★☆☆ (3 - Cukup)</option>
+                                        <option value="2">★★☆☆☆ (2 - Kurang)</option>
+                                        <option value="1">★☆☆☆☆ (1 - Kecewa)</option>
+                                    </select>
+                                    <input type="text" name="komentar" placeholder="Tulis pengalaman Anda menggunakan produk ini..." maxlength="300">
+                                    <button type="submit">Kirim Ulasan</button>
+                                </form>
+                            @endif
+                        @endif
                     </div>
                 @endforeach
             </div>

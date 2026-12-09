@@ -62,9 +62,18 @@
         <h3 class="ag-pcard-title" title="{{ $p['nama'] }}">{{ $p['nama'] }}</h3>
 
         <div class="ag-pcard-rating">
-            <span class="ag-star">★</span>
-            <b>{{ number_format($p['rating'] ?? 5, 1, ',', '.') }}</b>
-            <span>({{ $p['ulasan'] ?? 0 }} ulasan)</span>
+            @if (($p['ulasan'] ?? 0) > 0)
+                <button type="button"
+                        class="ag-rate-pill"
+                        onclick='bukaModalUlasan(@json($p["nama"]), @json($p["rating"]), @json($p["ulasan"]), @json($p["list_ulasan"] ?? []))'
+                        title="Klik untuk baca ulasan pembeli">
+                    <span class="ag-star">★</span>
+                    <b>{{ number_format($p['rating'], 1, ',', '.') }}</b>
+                    <span>({{ $p['ulasan'] }} ulasan)</span>
+                </button>
+            @else
+                <span class="ag-rate-empty">★ Belum ada ulasan</span>
+            @endif
         </div>
 
         <div class="ag-pcard-foot">

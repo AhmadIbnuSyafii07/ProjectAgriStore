@@ -8,6 +8,7 @@ use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\Pengaturan;
 use App\Models\Product;
+use App\Models\Review;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -201,16 +202,16 @@ class KeranjangController extends Controller
 
                 $biayaAdmin = round($subtotalVendor * ($aturan['persen_biaya'] / 100));
                 $grandTotal = $subtotalVendor + $biayaAdmin;
+                $isCod = str_contains(strtoupper((string) $request->payment_method), 'COD');
 
                 $order = Order::create([
-                    'order_number'     => 'INV-' . now()->format('Ymd') . '-' . strtoupper(Str::random(5)),
-                    'buyer_id'         => auth()->id(),
+                    'order_number'     => 'INV-' . now()->format('Ymd') . '-' . strtoupper(\Illuminate\Support\Str::random(5)),
+                    'user_id'          => auth()->id(),
                     'vendor_id'        => $vendorId,
                     'grand_total'      => $grandTotal,
-                    'shipping_address' => $data['shipping_address'],
-                    'shipping_cost'    => 0,
+                    'shipping_address' => $request->shipping_address,
+                    'payment_status'   => 'unpaid',
                     'order_status'     => $isCod ? 'processing' : 'pending_payment',
-                    'payment_status'   => $isCod ? 'unpaid' : ($proofPath ? 'waiting' : 'unpaid'),
                 ]);
 
                 foreach ($items as $row) {
@@ -296,15 +297,23 @@ class KeranjangController extends Controller
 
     public function selesai(Order $order)
     {
-        abort_unless($order->buyer_id === auth()->id(), 403);
+        $pemilikId = $order->buyer_id ?? $order->user_id;
+        abort_if((int) $pemilikId !== (int) auth()->id(), 403);
 
-        if ($order->order_status === 'shipped') {
-            $order->update([
-                'order_status' => 'completed',
+        $isCod = str_contains(strtoupper((string) ($order->payment?->payment_method ?? '')), 'COD');
+
+        $order->update([
+            'order_status'   => 'completed',
+            'payment_status' => $isCod ? 'paid' : $order->payment_status,
+        ]);
+
+        if ($isCod && $order->payment) {
+            $order->payment->update([
+                'payment_date' => now(),
             ]);
         }
 
-        return back()->with('success', 'Terima kasih! Pesanan telah dikonfirmasi selesai.');
+        return back()->with('success', 'Pesanan selesai! Terima kasih telah berbelanja.');
     }
 
     public function notifikasi()
@@ -441,5 +450,35 @@ class KeranjangController extends Controller
             'kalkulator'   => ($p['fitur_kalkulator'] ?? '1') === '1',
             'pemeliharaan' => ($p['mode_pemeliharaan'] ?? '0') === '1',
         ];
+    }
+
+    public function simpanUlasan(Request $request, $orderId)
+    {
+        $order = Order::where('id', $orderId)
+            ->where('buyer_id', auth()->id())
+            ->where('order_status', 'completed')
+            ->firstOrFail();
+
+        $validated = $request->validate([
+            'product_id' => ['required', 'exists:products,id'],
+            'rating'     => ['required', 'integer', 'min:1', 'max:5'],
+            'komentar'   => ['nullable', 'string', 'max:500'],
+        ], [
+            'rating.required' => 'Pilih jumlah bintang (1–5) terlebih dahulu.',
+        ]);
+
+        Review::updateOrCreate(
+            [
+                'order_id'   => $order->id,
+                'product_id' => $validated['product_id'],
+                'user_id'    => auth()->id(),
+            ],
+            [
+                'rating'   => $validated['rating'],
+                'komentar' => $validated['komentar'] ?? null,
+            ]
+        );
+
+        return back()->with('success', 'Terima kasih! Ulasan produk Anda berhasil disimpan.');
     }
 }
