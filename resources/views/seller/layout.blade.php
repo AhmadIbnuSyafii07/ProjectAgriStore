@@ -3,7 +3,8 @@
 <head>
     @php
         $namaPlatform = \App\Models\Pengaturan::ambil('nama_platform', 'AgriStore');
-        $logoPlatform = \App\Models\Pengaturan::ambil('logo_platform');$logoUrl      = $logoPlatform ? asset('storage/' . $logoPlatform) : null;
+        $logoPlatform = \App\Models\Pengaturan::ambil('logo_platform');
+        $logoUrl      = $logoPlatform ? asset('storage/' . $logoPlatform) : null;
     @endphp
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -18,11 +19,23 @@
 </head>
 <body>
 @php
-    $me         = auth()->user();$tokoSaya   = \Illuminate\Support\Facades\Schema::hasTable('toko')
+    $me         = auth()->user();
+    $tokoSaya   = \Illuminate\Support\Facades\Schema::hasTable('toko')
                     ? \App\Models\Toko::where('user_id', $me->id)->first()
                     : null;
     $shop       = $tokoSaya?->nama_toko ?: $me->name;
-    $initial    = strtoupper(mb_substr($shop, 0, 1));$newCount   = \App\Models\Order::where('vendor_id', $me->id)->whereIn('order_status', ['pending_payment', 'processing'])->count();$unreadChat = \App\Models\Message::where('vendor_id', $me->id)->where('sender_role', 'buyer')->where('is_read', false)->count();$logout     = \Illuminate\Support\Facades\Route::has('logout') ? route('logout') : url('logout');
+    $initial    = strtoupper(mb_substr($shop, 0, 1));
+    $rawAvatar  = $me->profile_photo_path
+                    ?? $me->avatar
+                    ?? $me->foto
+                    ?? $me->photo
+                    ?? $tokoSaya?->logo
+                    ?? $tokoSaya?->foto
+                    ?? session('user_avatar_' . $me->id);
+    $shopAvatar = $rawAvatar ? asset('storage/' . ltrim((string) $rawAvatar, '/')) : null;
+    $newCount   = \App\Models\Order::where('vendor_id', $me->id)->whereIn('order_status', ['pending_payment', 'processing'])->count();
+    $unreadChat = \App\Models\Message::where('vendor_id', $me->id)->where('sender_role', 'buyer')->where('is_read', false)->count();
+    $logout     = \Illuminate\Support\Facades\Route::has('logout') ? route('logout') : url('logout');
 @endphp
 
 <div class="shell" id="shell">
@@ -46,7 +59,7 @@
                 <x-seller.icon name="box" /> <span>Produk Saya</span>
             </a>
 
-            <a href="{{ route('seller.orders.index', ['status' => 'new']) }}" class="nav-link {{ request()->routeIs('seller.orders.*') ? 'active' : '' }}">
+            <a href="{{ route('seller.orders.index') }}" class="nav-link {{ request()->routeIs('seller.orders.*') ? 'active' : '' }}">
                 <x-seller.icon name="cart" /> <span>Pesanan</span>
                 @if ($newCount > 0)<span class="badge">{{ $newCount }}</span>@endif
             </a>
@@ -63,29 +76,31 @@
             <a href="{{ route('seller.reports.index') }}" class="nav-link {{ request()->routeIs('seller.reports.*') ? 'active' : '' }}">
                 <x-seller.icon name="report" /> <span>Laporan Penjualan</span>
             </a>
-            <a href="{{ route('seller.profile.edit') }}" class="nav-link {{ request()->routeIs('seller.profile.*') ? 'active' : '' }}">
-                <x-seller.icon name="user" /> <span>Profil Toko</span>
-            </a>
         </nav>
 
         <div class="side-actions">
             <p>Lengkapi katalog agar produk Anda lebih mudah ditemukan pembeli.</p>
-            <a href="{{ route('seller.products.create') }}" class="btn btn-primary"><x-seller.icon name="plus" :size="16" /> Tambah Produk</a>
-            <a href="{{ route('seller.orders.index') }}" class="nav-link {{ request()->routeIs('seller.orders.*') ? 'active' : '' }}">
-                <x-seller.icon name="cart" /> <span>Pesanan</span>
-                @if ($newCount > 0)<span class="badge">{{ $newCount }}</span>@endif
+            <a href="{{ route('seller.products.create') }}" class="btn btn-primary">
+                <x-seller.icon name="plus" :size="16" /> Tambah Produk
+            </a>
+            <a href="{{ route('seller.orders.index') }}" class="btn btn-outline">
+                <x-seller.icon name="list" :size="16" /> Lihat Pesanan
             </a>
         </div>
 
         <form method="POST" action="{{ $logout }}" class="logout">
             @csrf
-            <button type="submit" class="nav-link"><x-seller.icon name="logout" /> <span>Keluar</span></button>
+            <button type="submit" class="nav-link">
+                <x-seller.icon name="logout" /> <span>Keluar</span>
+            </button>
         </form>
     </aside>
 
     <div class="main">
         <header class="topbar">
-            <button class="menu-btn" id="menuBtn" type="button" aria-label="Buka menu"><x-seller.icon name="menu" :size="22" /></button>
+            <button class="menu-btn" id="menuBtn" type="button" aria-label="Buka menu">
+                <x-seller.icon name="menu" :size="22" />
+            </button>
             <div class="topbar-right">
                 <a href="{{ route('seller.orders.index', ['status' => 'new']) }}" class="icon-btn" aria-label="Pesanan baru" title="Pesanan baru">
                     <x-seller.icon name="bell" />@if ($newCount > 0)<span class="dot"></span>@endif
@@ -93,8 +108,12 @@
                 <a href="{{ route('buyer.beranda') }}" class="icon-btn" aria-label="Lihat Katalog Publik" title="Lihat Beranda Pembeli">
                     <x-seller.icon name="cart" />
                 </a>
-                <a href="{{ route('seller.profile.edit') }}" class="profile">
-                    <span class="avatar">{{ $initial }}</span>
+                <a href="{{ route('seller.profile.edit') }}" class="profile {{ request()->routeIs('seller.profile.*') ? 'is-active' : '' }}" title="Pengaturan Profil Toko">
+                    @if ($shopAvatar)
+                        <img src="{{ $shopAvatar }}" alt="{{ $shop }}" class="avatar-img">
+                    @else
+                        <span class="avatar">{{ $initial }}</span>
+                    @endif
                     <span class="profile-name">{{ $shop }}</span>
                 </a>
             </div>
@@ -106,7 +125,7 @@
             @if ($errors->any())
                 <div class="alert alert-err">
                     <strong>Periksa kembali isian Anda:</strong>
-                    <ul>@foreach ($errors->all() as $e)<li>{{$e }}</li>@endforeach</ul>
+                    <ul>@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
                 </div>
             @endif
 

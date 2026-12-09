@@ -95,4 +95,25 @@ document.addEventListener('DOMContentLoaded', function () {
             window.print();
         });
     }
+
+    // Pratinjau Foto Profil Toko
+    const pfInput = document.getElementById('pfPhotoInput');
+    const pfPreview = document.getElementById('pfAvatarPreview');
+    const pfFallback = document.getElementById('pfAvatarFallback');
+    const pfHint = document.getElementById('pfPhotoHint');
+
+    if (pfInput && pfPreview) {
+        pfInput.addEventListener('change', function () {
+            const file = pfInput.files && pfInput.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                pfPreview.src = e.target.result;
+                pfPreview.style.display = 'block';
+                if (pfFallback) pfFallback.style.display = 'none';
+                if (pfHint) pfHint.textContent = '✓ Foto terpilih: ' + file.name + ' (klik Simpan Perubahan)';
+            };
+            reader.readAsDataURL(file);
+        });
+    }
 });
