@@ -2069,3 +2069,147 @@ body {
     object-fit: cover !important;
     display: block !important;
 }
+
+/* ================= PENYEMPURNAAN DASHBOARD SUPER ADMIN ================= */
+.v3-stat-link {
+    text-decoration: none;
+    color: inherit;
+    display: block;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.v3-stat-link:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 32px rgba(0, 0, 0, 0.34);
+}
+
+.v3-chart-hint {
+    font-size: 12px;
+    color: #94a3b8;
+}
+.v3-chart-wrap {
+    position: relative;
+}
+.v3-chart-dot {
+    fill: #1e293b;
+    stroke: #38bdf8;
+    stroke-width: 1.8;
+    cursor: pointer;
+    transition: r 0.15s ease, fill 0.15s ease;
+}
+.v3-chart-dot.has-val {
+    fill: #38bdf8;
+    stroke: #ffffff;
+}
+.v3-chart-dot:hover {
+    fill: #a855f7;
+    stroke: #ffffff;
+}
+.v3-chart-tooltip {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    background: #0f172a;
+    border: 1px solid rgba(129, 140, 248, 0.45);
+    border-radius: 10px;
+    padding: 7px 11px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.12s ease;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+    z-index: 15;
+    white-space: nowrap;
+}
+.v3-chart-tooltip.show {
+    opacity: 1;
+}
+.v3-chart-tooltip strong {
+    display: block;
+    font-size: 11.5px;
+    color: #94a3b8;
+}
+.v3-chart-tooltip span {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #38bdf8;
+}
+
+.v3-status-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+.v3-st-chip {
+    font-size: 12.5px;
+    padding: 5px 11px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #cbd5e1;
+}
+.v3-st-chip.proc strong { color: #fbbf24; }
+.v3-st-chip.ship strong { color: #60a5fa; }
+.v3-st-chip.done strong { color: #34d399; }
+
+.v3-top-stores {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+.v3-store-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(129, 140, 248, 0.14);
+}
+.v3-store-rank {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 13.5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.v3-store-info {
+    flex: 1;
+    min-width: 0;
+}
+.v3-store-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+.v3-store-top strong {
+    font-size: 14.5px;
+    color: #f8fafc;
+}
+.v3-store-omzet {
+    font-size: 14px;
+    font-weight: 700;
+    color: #34d399;
+}
+.v3-store-sub {
+    font-size: 12.5px;
+    color: #94a3b8;
+    margin: 2px 0 7px;
+}
+.v3-store-bar {
+    height: 6px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.07);
+    overflow: hidden;
+}
+.v3-store-bar span {
+    display: block;
+    height: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #38bdf8 0%, #8b5cf6 100%);
+}

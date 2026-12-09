@@ -257,4 +257,50 @@ class PembeliController extends Controller
 
         return back()->with('success_password', 'Kata sandi berhasil diperbarui.');
     }
+
+    public function detail(Product $product)
+    {
+        abort_unless($product->is_active, 404);
+
+        $product->load(['category', 'vendor', 'reviews.user']);
+
+        $namaToko = DB::table('toko')
+            ->where('user_id', $product->vendor_id)
+            ->value('nama_toko') ?? ($product->vendor->name ?? 'Toko Mitra');
+
+        $namaToko = preg_replace('/^(Toko\s+)+/i', 'Toko ', trim($namaToko));
+
+        $ulasanList = $product->reviews()
+            ->with('user')
+            ->latest()
+            ->get();
+
+        $ratingRata = $ulasanList->count() > 0 ? round($ulasanList->avg('rating'), 1) : 0;
+
+        $terkait = Product::with(['category', 'vendor', 'reviews'])
+            ->where('is_active', true)
+            ->where('id', '!=', $product->id)
+            ->where(function ($q) use ($product) {
+                $q->where('category_id', $product->category_id)
+                  ->orWhere('vendor_id', $product->vendor_id);
+            })
+            ->take(4)
+            ->get();
+
+        return view('buyer.detail-produk', [
+            'umum'       => $this->umum(),
+            'kategori'   => [
+                'Pupuk'             => 'sack',
+                'Alat Panen'        => 'sickle',
+                'Alat Semprot'      => 'spray',
+                'Keselamatan Kerja' => 'helmet',
+                'Lainnya'           => 'box',
+            ],
+            'product'    => $product,
+            'namaToko'   => $namaToko,
+            'ulasanList' => $ulasanList,
+            'ratingRata' => $ratingRata,
+            'terkait'    => $terkait,
+        ]);
+    }
 }

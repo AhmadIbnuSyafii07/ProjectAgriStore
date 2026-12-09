@@ -52,6 +52,7 @@ Route::get('/dashboard', function () {
 // ---- Pembeli ----
 Route::name('buyer.')->group(function () {
     Route::get('/katalog', [PembeliController::class, 'katalog'])->name('katalog');
+    Route::get('/produk/{product}', [PembeliController::class, 'detail'])->name('produk.detail');
     Route::get('/kalkulator-pupuk', [PembeliController::class, 'kalkulator'])->name('kalkulator');
 
     Route::get('/keranjang', [KeranjangController::class, 'index'])->name('keranjang');
@@ -61,6 +62,7 @@ Route::name('buyer.')->group(function () {
     Route::get('/notifikasi', [KeranjangController::class, 'notifikasi'])->name('notifikasi');
 
     Route::middleware('auth')->group(function () {
+        Route::post('/beli-langsung/{product}', [KeranjangController::class, 'beliLangsung'])->name('beli.langsung');
         Route::post('/checkout', [KeranjangController::class, 'checkout'])->name('checkout');
         Route::get('/pesanan-saya', [KeranjangController::class, 'pesanan'])->name('pesanan');
         Route::post('/pesanan-saya/{order}/bayar', [KeranjangController::class, 'bayar'])->name('pesanan.bayar');
@@ -71,6 +73,9 @@ Route::name('buyer.')->group(function () {
         Route::put('/profil', [PembeliController::class, 'updateProfil'])->name('profil.update');
         Route::put('/profil/password', [PembeliController::class, 'updatePassword'])->name('profil.password');
         Route::post('/pesanan-saya/{order}/ulasan', [KeranjangController::class, 'simpanUlasan'])->name('pesanan.ulasan');
+        Route::post('/beli-langsung/{product}', [KeranjangController::class, 'beliLangsung'])->name('beli.langsung');
+        Route::get('/checkout-langsung', [KeranjangController::class, 'halamanCheckoutLangsung'])->name('checkout.langsung.form');
+        Route::post('/checkout-langsung', [KeranjangController::class, 'prosesCheckoutLangsung'])->name('checkout.langsung.proses');
     });
 });
 

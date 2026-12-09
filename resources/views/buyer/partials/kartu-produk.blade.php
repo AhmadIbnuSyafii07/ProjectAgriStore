@@ -1,12 +1,13 @@
 {{-- Kartu produk. Butuh $p (array): nama, toko, rating, ulasan, harga, satuan, ikon, label, stok, (opsional) id, vendor_id, kategori, gambar. --}}
 @php
-    $habis    = ($p['stok'] ?? 1) <= 0;
-    $menipis  = ! $habis && ($p['stok'] ?? 99) <= 15;
-    $namaToko = preg_replace('/^(Toko\s+)+/i', 'Toko ', trim($p['toko'] ?? 'Toko Mitra'));
-    $hargaFmt = 'Rp ' . number_format($p['harga'], 0, ',', '.');
-    $kategori = $p['kategori'] ?? 'Produk Kebun';
+    $habis     = ($p['stok'] ?? 1) <= 0;
+    $menipis   = ! $habis && ($p['stok'] ?? 99) <= 15;
+    $namaToko  = preg_replace('/^(Toko\s+)+/i', 'Toko ', trim($p['toko'] ?? 'Toko Mitra'));
+    $hargaFmt  = 'Rp ' . number_format($p['harga'], 0, ',', '.');
+    $kategori  = $p['kategori'] ?? 'Produk Kebun';
+    $detailUrl = ! empty($p['id']) ? route('buyer.produk.detail', $p['id']) : null;
 
-    $chatUrl  = ! empty($p['vendor_id'])
+    $chatUrl = ! empty($p['vendor_id'])
         ? route('buyer.chat', [
             'vendor' => $p['vendor_id'],
             'produk' => $p['nama'],
@@ -25,8 +26,12 @@
 @endphp
 
 <article class="ag-pcard {{ $habis ? 'is-habis' : '' }}">
-    {{-- Area Gambar / Placeholder Bergradasi Hangat --}}
-    <div class="ag-pcard-media">
+    {{-- Area Gambar (Klik ke Detail Produk) --}}
+    @if ($detailUrl)
+        <a href="{{ $detailUrl }}" class="ag-pcard-media" style="display:block; text-decoration:none; color:inherit;">
+    @else
+        <div class="ag-pcard-media">
+    @endif
         @if (! empty($p['label']))
             <span class="ag-pcard-badge {{ strtolower($p['label']) === 'terlaris' ? 'is-gold' : 'is-green' }}">
                 {{ $p['label'] }}
@@ -51,7 +56,11 @@
         @elseif ($menipis)
             <span class="ag-pcard-stock-tag is-low">Stok menipis ({{ $p['stok'] }})</span>
         @endif
-    </div>
+    @if ($detailUrl)
+        </a>
+    @else
+        </div>
+    @endif
 
     {{-- Detail Produk --}}
     <div class="ag-pcard-body">
@@ -59,7 +68,13 @@
             <span class="ag-ci-shop">{{ $namaToko }}</span>
         </div>
 
-        <h3 class="ag-pcard-title" title="{{ $p['nama'] }}">{{ $p['nama'] }}</h3>
+        @if ($detailUrl)
+            <h3 class="ag-pcard-title" title="{{ $p['nama'] }}">
+                <a href="{{ $detailUrl }}" style="text-decoration:none; color:inherit;">{{ $p['nama'] }}</a>
+            </h3>
+        @else
+            <h3 class="ag-pcard-title" title="{{ $p['nama'] }}">{{ $p['nama'] }}</h3>
+        @endif
 
         <div class="ag-pcard-rating">
             @if (($p['ulasan'] ?? 0) > 0)
@@ -84,7 +99,7 @@
 
             <div class="ag-pcard-actions">
                 @if (! empty($p['id']))
-                    {{-- Tombol Chat Penjual Otomatis Bawa Detail Produk --}}
+                    {{-- 1. Tombol Chat Penjual --}}
                     <a href="{{ $chatUrl }}"
                        class="ag-pcard-chat-btn"
                        aria-label="Chat penjual tentang {{ $p['nama'] }}"
@@ -94,13 +109,28 @@
                         </svg>
                     </a>
 
-                    {{-- Tombol Tambah ke Keranjang --}}
+                    {{-- 2. Tombol Tambah ke Keranjang --}}
                     <form method="POST" action="{{ route('buyer.keranjang.tambah', $p['id']) }}" style="margin:0;">
                         @csrf
-                        <button type="submit" class="ag-pcard-cart-btn" aria-label="Tambah ke keranjang" @disabled($habis)>
+                        <button type="submit" class="ag-pcard-cart-btn" aria-label="Tambah ke keranjang" title="Tambah ke keranjang" @disabled($habis)>
                             <x-buyer.icon name="cart" :size="17" />
                         </button>
                     </form>
+
+                    {{-- 3. Tombol Beli (Buka Detail Produk) --}}
+                    @if ($habis)
+                        <button type="button"
+                                disabled
+                                style="height:36px; padding:0 12px; border:none; border-radius:10px; background:#9ca3af; color:#ffffff; font-size:12.5px; font-weight:700; cursor:not-allowed;">
+                            Habis
+                        </button>
+                    @else
+                        <a href="{{ $detailUrl }}"
+                           title="Lihat detail dan beli {{ $p['nama'] }}"
+                           style="height:36px; padding:0 12px; border-radius:10px; background:#1b5e20; color:#ffffff; font-size:12.5px; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; justify-content:center;">
+                            Beli
+                        </a>
+                    @endif
                 @else
                     {{-- Mode Pratinjau Contoh --}}
                     <button type="button" class="ag-pcard-chat-btn" aria-label="Chat penjual"

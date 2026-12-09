@@ -499,3 +499,54 @@ document.addEventListener('click', function (e) {
     clearTimeout(window.__agToastTimer);
     window.__agToastTimer = setTimeout(function () { el.classList.remove('show'); }, 2800);
 });
+
+/* ================= HALAMAN DETAIL PRODUK (BUYER) ================= */
+document.addEventListener('DOMContentLoaded', function () {
+    const qtyInput = document.getElementById('detailQty');
+    if (!qtyInput) return;
+
+    const hargaSatuan = parseInt(qtyInput.dataset.harga || '0', 10);
+    const maxStok     = Math.max(1, parseInt(qtyInput.dataset.max || '1', 10));
+    const qLangsung   = document.getElementById('qtyLangsung');
+    const qKeranjang  = document.getElementById('qtyKeranjang');
+    const liveSub     = document.getElementById('liveSubtotal');
+    const btnMinus    = document.getElementById('btnQtyMinus');
+    const btnPlus     = document.getElementById('btnQtyPlus');
+    const mainImg     = document.getElementById('detailProductImg');
+    const fallbackBox = document.getElementById('fallbackIconBox');
+
+    function formatRupiah(angka) {
+        return 'Rp ' + angka.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    function syncQty(val) {
+        const clean = Math.min(maxStok, Math.max(1, parseInt(val || '1', 10)));
+        qtyInput.value = clean;
+        if (qLangsung) qLangsung.value = clean;
+        if (qKeranjang) qKeranjang.value = clean;
+        if (liveSub) liveSub.textContent = formatRupiah(hargaSatuan * clean);
+    }
+
+    if (btnMinus) {
+        btnMinus.addEventListener('click', function () {
+            syncQty((parseInt(qtyInput.value || '1', 10)) - 1);
+        });
+    }
+
+    if (btnPlus) {
+        btnPlus.addEventListener('click', function () {
+            syncQty((parseInt(qtyInput.value || '1', 10)) + 1);
+        });
+    }
+
+    qtyInput.addEventListener('input', function () {
+        syncQty(this.value);
+    });
+
+    if (mainImg && fallbackBox) {
+        mainImg.addEventListener('error', function () {
+            mainImg.style.display = 'none';
+            fallbackBox.classList.remove('is-hidden');
+        });
+    }
+});

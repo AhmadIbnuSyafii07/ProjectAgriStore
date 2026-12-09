@@ -91,7 +91,9 @@ class KeranjangController extends Controller
 
         session(['keranjang' => $cart]);
 
-        return back()->with('success', $product->product_name . ' ditambahkan ke keranjang.');
+        return redirect()
+            ->route('buyer.keranjang')
+            ->with('success', $product->product_name . ' ditambahkan ke keranjang.');
     }
 
     public function ubah(Request $request, Product $product)
@@ -119,6 +121,143 @@ class KeranjangController extends Controller
         return back()->with('success', 'Produk dihapus dari keranjang.');
     }
 
+    public function beliLangsung(Request $request, Product $product)
+    {
+        if (! $product->is_active || $product->stock <= 0) {
+            return back()->with('error', 'Stok produk sedang habis.');
+        }
+
+        $qty = min(max(1, (int) $request->input('qty', 1)), (int) $product->stock);
+
+        session(['checkout_langsung' => [
+            'product_id' => $product->id,
+            'qty'        => $qty,
+        ]]);
+
+        return redirect()->route('buyer.checkout.langsung.form');
+    }
+
+    public function halamanCheckoutLangsung()
+    {
+        $langsung = session('checkout_langsung');
+        if (empty($langsung['product_id'])) {
+            return redirect()->route('buyer.katalog')->with('error', 'Pilih produk yang ingin dibeli terlebih dahulu.');
+        }
+
+        $product = Product::with(['category', 'vendor'])
+            ->where('id', $langsung['product_id'])
+            ->where('is_active', true)
+            ->first();
+
+        if (! $product || $product->stock <= 0) {
+            session()->forget('checkout_langsung');
+            return redirect()->route('buyer.katalog')->with('error', 'Produk tidak tersedia atau stok habis.');
+        }
+
+        $qty = min((int) ($langsung['qty'] ?? 1), (int) $product->stock);
+        $subtotal = (float) $product->price * $qty;
+        $aturan = $this->aturanTransaksi();
+        $biayaPenanganan = round($subtotal * ($aturan['persen_biaya'] / 100));
+        $totalAkhir = $subtotal + $biayaPenanganan;
+
+        $namaToko = DB::table('toko')
+            ->where('user_id', $product->vendor_id)
+            ->value('nama_toko') ?? ($product->vendor->name ?? 'Toko Mitra');
+        $namaToko = preg_replace('/^(Toko\s+)+/i', 'Toko ', trim($namaToko));
+
+        return view('buyer.checkout-langsung', [
+            'umum'            => $this->umum(),
+            'kategori'        => self::KATEGORI,
+            'product'         => $product,
+            'namaToko'        => $namaToko,
+            'qty'             => $qty,
+            'subtotal'        => $subtotal,
+            'biayaPenanganan' => $biayaPenanganan,
+            'total'           => $totalAkhir,
+            'aturan'          => $aturan,
+        ]);
+    }
+
+    public function prosesCheckoutLangsung(Request $request)
+    {
+        $langsung = session('checkout_langsung');
+        if (empty($langsung['product_id'])) {
+            return redirect()->route('buyer.katalog')->with('error', 'Sesi beli langsung telah berakhir.');
+        }
+
+        $aturan = $this->aturanTransaksi();
+        $metodeAktif = array_keys($aturan['metode_pembayaran']);
+
+        if (empty($metodeAktif)) {
+            return back()->with('error', 'Semua metode pembayaran sedang dinonaktifkan oleh admin.');
+        }
+
+        $data = $request->validate([
+            'shipping_address' => 'required|string|max:500',
+            'payment_method'   => ['required', 'string', Rule::in($metodeAktif)],
+            'proof_file'       => 'nullable|image|max:2048',
+        ], [
+            'payment_method.in' => 'Metode pembayaran yang dipilih sedang tidak tersedia.',
+        ]);
+
+        $product = Product::where('id', $langsung['product_id'])
+            ->where('is_active', true)
+            ->firstOrFail();
+
+        $qty = min(max(1, (int) ($langsung['qty'] ?? 1)), (int) $product->stock);
+        if ($qty <= 0) {
+            return redirect()->route('buyer.katalog')->with('error', 'Stok produk tidak mencukupi.');
+        }
+
+        $subtotal = (float) $product->price * $qty;
+        if ($subtotal < $aturan['min_transaksi']) {
+            return back()->with(
+                'error',
+                'Minimal transaksi adalah Rp ' . number_format($aturan['min_transaksi'], 0, ',', '.') . '.'
+            );
+        }
+
+        $biayaAdmin = round($subtotal * ($aturan['persen_biaya'] / 100));
+        $grandTotal = $subtotal + $biayaAdmin;
+        $isCod = str_contains(strtoupper((string) $data['payment_method']), 'COD');
+
+        $proofPath = (! $isCod && $request->hasFile('proof_file'))
+            ? $request->file('proof_file')->store('payments', 'public')
+            : null;
+
+        DB::transaction(function () use ($product, $qty, $grandTotal, $data, $proofPath, $isCod) {
+            $order = Order::create([
+                'order_number'     => 'INV-' . now()->format('Ymd') . '-' . strtoupper(Str::random(5)),
+                'buyer_id'         => auth()->id(),
+                'vendor_id'        => $product->vendor_id,
+                'grand_total'      => $grandTotal,
+                'shipping_address' => $data['shipping_address'],
+                'payment_status'   => $proofPath ? 'waiting' : 'unpaid',
+                'order_status'     => $isCod ? 'processing' : 'pending_payment',
+            ]);
+
+            OrderItem::create([
+                'order_id'          => $order->id,
+                'product_id'        => $product->id,
+                'quantity'          => $qty,
+                'price_at_purchase' => $product->price,
+            ]);
+
+            $product->decrement('stock', $qty);
+
+            Payment::create([
+                'order_id'       => $order->id,
+                'payment_method' => $data['payment_method'],
+                'proof_file'     => $proofPath,
+                'payment_date'   => $proofPath ? now() : null,
+            ]);
+        });
+
+        session()->forget('checkout_langsung');
+
+        return redirect()->route('buyer.pesanan')->with('success', 'Pesanan langsung berhasil dibuat dan diteruskan ke penjual!');
+    }
+
     public function checkout(Request $request)
     {
         $aturan = $this->aturanTransaksi();
@@ -143,7 +282,6 @@ class KeranjangController extends Controller
             return redirect()->route('buyer.keranjang')->with('error', 'Keranjang belanja masih kosong.');
         }
 
-        // Ambil hanya produk yang dicentang oleh pembeli
         $selectedIds = array_map('intval', $data['selected_ids'] ?? []);
         $itemCheckout = ! empty($selectedIds)
             ? array_intersect_key($cart, array_flip($selectedIds))
@@ -162,7 +300,6 @@ class KeranjangController extends Controller
             return redirect()->route('buyer.keranjang')->with('error', 'Produk tidak tersedia.');
         }
 
-        // Validasi minimal transaksi berdasarkan konfigurasi sistem
         $subtotalKeseluruhan = 0;
         $perVendor = [];
 
@@ -186,14 +323,13 @@ class KeranjangController extends Controller
             );
         }
 
-        // Cek apakah metode pembayaran yang dipilih adalah COD
         $isCod = str_contains($data['payment_method'], 'COD');
 
         $proofPath = (! $isCod && $request->hasFile('proof_file'))
             ? $request->file('proof_file')->store('payments', 'public')
             : null;
 
-        DB::transaction(function () use ($perVendor, $data, $proofPath, $aturan, $isCod) {
+        DB::transaction(function () use ($perVendor, $data, $proofPath, $aturan) {
             foreach ($perVendor as $vendorId => $items) {
                 $subtotalVendor = 0;
                 foreach ($items as $row) {
@@ -202,16 +338,16 @@ class KeranjangController extends Controller
 
                 $biayaAdmin = round($subtotalVendor * ($aturan['persen_biaya'] / 100));
                 $grandTotal = $subtotalVendor + $biayaAdmin;
-                $isCod = str_contains(strtoupper((string) $request->payment_method), 'COD');
+                $isCodVendor = str_contains(strtoupper((string) $data['payment_method']), 'COD');
 
                 $order = Order::create([
-                    'order_number'     => 'INV-' . now()->format('Ymd') . '-' . strtoupper(\Illuminate\Support\Str::random(5)),
-                    'user_id'          => auth()->id(),
+                    'order_number'     => 'INV-' . now()->format('Ymd') . '-' . strtoupper(Str::random(5)),
+                    'buyer_id'         => auth()->id(),
                     'vendor_id'        => $vendorId,
                     'grand_total'      => $grandTotal,
-                    'shipping_address' => $request->shipping_address,
+                    'shipping_address' => $data['shipping_address'],
                     'payment_status'   => 'unpaid',
-                    'order_status'     => $isCod ? 'processing' : 'pending_payment',
+                    'order_status'     => $isCodVendor ? 'processing' : 'pending_payment',
                 ]);
 
                 foreach ($items as $row) {
@@ -234,7 +370,6 @@ class KeranjangController extends Controller
             }
         });
 
-        // Hapus hanya item yang di-checkout; produk lain tetap tersimpan di keranjang
         $sisaCart = array_diff_key($cart, $itemCheckout);
         if (empty($sisaCart)) {
             session()->forget('keranjang');
@@ -410,7 +545,6 @@ class KeranjangController extends Controller
         ]);
     }
 
-    /** Ambil aturan transaksi & metode pembayaran aktif dari Konfigurasi Sistem */
     private function aturanTransaksi(): array
     {
         $p = Pengaturan::semua();
