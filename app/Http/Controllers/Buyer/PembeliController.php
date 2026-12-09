@@ -9,9 +9,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class PembeliController extends Controller
 {
@@ -23,6 +23,39 @@ class PembeliController extends Controller
         'Keselamatan Kerja' => 'helmet',
         'Lainnya'           => 'box',
     ];
+
+    private const ALIAS_KATEGORI = [
+        'apd'               => 'Keselamatan Kerja',
+        'keselamatan kerja' => 'Keselamatan Kerja',
+        'alat keselamatan'  => 'Keselamatan Kerja',
+        'pupuk'             => 'Pupuk',
+        'alat panen'        => 'Alat Panen',
+        'egrek'             => 'Alat Panen',
+        'alat semprot'      => 'Alat Semprot',
+        'sprayer'           => 'Alat Semprot',
+        'lainnya'           => 'Lainnya',
+    ];
+
+    private function normalisasiKategori(?string $namaKategori): string
+    {
+        $bersih = mb_strtolower(trim((string) $namaKategori));
+
+        if ($bersih === '') {
+            return 'Lainnya';
+        }
+
+        if (isset(self::ALIAS_KATEGORI[$bersih])) {
+            return self::ALIAS_KATEGORI[$bersih];
+        }
+
+        foreach (self::KATEGORI as $kunci => $ikon) {
+            if (mb_strtolower($kunci) === $bersih) {
+                return $kunci;
+            }
+        }
+
+        return 'Lainnya';
+    }
 
     public function beranda(Request $request)
     {
@@ -49,7 +82,9 @@ class PembeliController extends Controller
         if ($q = mb_strtolower(trim((string) $request->query('q')))) {
             $produk = $produk->filter(fn ($p) => str_contains(mb_strtolower($p['nama'].' '.$p['toko']), $q));
         }
-        $pilih = array_filter((array) $request->query('kategori'));
+        $pilih = array_values(array_filter(
+            array_map(fn ($kat) => $this->normalisasiKategori((string) $kat), (array) $request->query('kategori'))
+        ));
         if ($pilih) {
             $produk = $produk->whereIn('kategori', $pilih);
         }
@@ -91,8 +126,8 @@ class PembeliController extends Controller
             ->get()
             ->map(function (Product $item) use ($namaTokoMap) {
                 $kategoriAsli = $item->category->category_name ?? 'Lainnya';
-                $namaKategori = array_key_exists($kategoriAsli, self::KATEGORI) ? $kategoriAsli : 'Lainnya';
-                $ikon         = self::KATEGORI[$namaKategori];
+                $namaKategori = $this->normalisasiKategori($kategoriAsli);
+                $ikon         = self::KATEGORI[$namaKategori] ?? 'box';
                 $namaToko     = preg_replace('/^(Toko\s+)+/i', 'Toko ', trim($namaTokoMap[$item->vendor_id]));
 
                 $jumlahUlasan = $item->reviews->count();
@@ -152,9 +187,9 @@ class PembeliController extends Controller
     }
 
     /**
-     * Data kalkulator pupuk.
-     * PERHATIAN: dosis & cadangan di bawah adalah ANGKA CONTOH, bukan rekomendasi agronomi.
-     * Cocokkan dengan sumber yang benar sebelum dipakai.
+- Data kalkulator pupuk.
+- PERHATIAN: dosis & cadangan di bawah adalah ANGKA CONTOH, bukan rekomendasi agronomi.
+- Cocokkan dengan sumber yang benar sebelum dipakai.
      */
     private function kalkulatorData(): array
     {

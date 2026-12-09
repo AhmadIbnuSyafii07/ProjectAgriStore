@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class ProductController extends Controller
 {
@@ -20,7 +22,7 @@ class ProductController extends Controller
 
         return view('seller.products.index', [
             'products'   => $products,
-            'categories' => Category::orderBy('category_name')->get(),
+            'categories' => $this->categoriesWithOther(),
         ]);
     }
 
@@ -28,7 +30,7 @@ class ProductController extends Controller
     {
         return view('seller.products.create', [
             'product'    => new Product(['is_active' => true, 'weight_gram' => 1000]),
-            'categories' => Category::orderBy('category_name')->get(),
+            'categories' => $this->categoriesWithOther(),
         ]);
     }
 
@@ -52,7 +54,7 @@ class ProductController extends Controller
 
         return view('seller.products.edit', [
             'product'    => $product,
-            'categories' => Category::orderBy('category_name')->get(),
+            'categories' => $this->categoriesWithOther(),
         ]);
     }
 
@@ -103,6 +105,25 @@ class ProductController extends Controller
     private function own(Product $product): void
     {
         abort_unless($product->vendor_id === auth()->id(), 403);
+    }
+
+    private function categoriesWithOther()
+    {
+        if (Schema::hasTable('categories')) {
+            $exists = Category::whereRaw('LOWER(category_name) = ?', ['lainnya'])->exists();
+
+            if (! $exists) {
+                $payload = ['category_name' => 'Lainnya'];
+                if (Schema::hasColumn('categories', 'slug')) {
+                    $payload['slug'] = Str::slug('Lainnya');
+                }
+                Category::firstOrCreate(['category_name' => 'Lainnya'], $payload);
+            }
+
+            return Category::orderBy('category_name')->get();
+        }
+
+        return collect();
     }
 
     private function validated(Request $request): array
