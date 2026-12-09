@@ -593,3 +593,528 @@
     transform: scale(1.08) !important;
     box-shadow: 0 6px 16px rgba(217, 155, 38, 0.35);
 }
+
+/* ================= BELANJA DALAM 3 LANGKAH ================= */
+.ag-steps-sec {
+    position: relative;
+}
+.ag-steps-head {
+    text-align: center;
+    margin-bottom: 26px;
+}
+.ag-steps-head .bz-title {
+    margin-bottom: 0;
+}
+.ag-steps-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+}
+.ag-steps-grid::before {
+    content: '';
+    position: absolute;
+    top: 46px;
+    left: 14%;
+    right: 14%;
+    height: 3px;
+    background: repeating-linear-gradient(90deg, #d99b26 0 10px, transparent 10px 18px);
+    opacity: 0.45;
+    z-index: 0;
+}
+@media (max-width: 860px) {
+    .ag-steps-grid { grid-template-columns: 1fr; }
+    .ag-steps-grid::before { display: none; }
+}
+
+.ag-step-card {
+    position: relative;
+    z-index: 1;
+    overflow: hidden;
+    background: #ffffff;
+    border: 1.5px solid #e5d5bd;
+    border-radius: 20px;
+    padding: 24px 22px;
+    box-shadow: 0 8px 22px rgba(43, 24, 12, 0.06);
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+}
+.ag-step-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 18px 36px rgba(43, 24, 12, 0.13);
+}
+
+/* Warna Tegas Tiap Langkah */
+.ag-step-card.step-1 {
+    border-top: 5px solid #4e2f18;
+    --st-grad: linear-gradient(135deg, #361f0e 0%, #694122 100%);
+    --st-badge-bg: #f3e8d8;
+    --st-badge-fg: #4e2f18;
+}
+.ag-step-card.step-1:hover { border-color: #4e2f18; }
+
+.ag-step-card.step-2 {
+    border-top: 5px solid #c98318;
+    --st-grad: linear-gradient(135deg, #9a5d0c 0%, #d99426 100%);
+    --st-badge-bg: #fdf1d6;
+    --st-badge-fg: #9a5d0c;
+}
+.ag-step-card.step-2:hover { border-color: #c98318; }
+
+.ag-step-card.step-3 {
+    border-top: 5px solid #1e6b3b;
+    --st-grad: linear-gradient(135deg, #164e2c 0%, #278048 100%);
+    --st-badge-bg: #e1f3e7;
+    --st-badge-fg: #164e2c;
+}
+.ag-step-card.step-3:hover { border-color: #1e6b3b; }
+
+.ag-step-watermark {
+    position: absolute;
+    right: 16px;
+    bottom: -10px;
+    font-family: 'Fraunces', serif;
+    font-size: 76px;
+    font-weight: 700;
+    line-height: 1;
+    color: rgba(59, 36, 18, 0.045);
+    pointer-events: none;
+    user-select: none;
+}
+.ag-step-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+.ag-step-num {
+    display: inline-block;
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 5px 12px;
+    border-radius: 99px;
+    background: var(--st-badge-bg);
+    color: var(--st-badge-fg);
+}
+.ag-step-icon {
+    width: 54px;
+    height: 54px;
+    border-radius: 15px;
+    background: var(--st-grad);
+    color: #ffffff;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 8px 18px rgba(43, 24, 12, 0.16);
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ag-step-card:hover .ag-step-icon {
+    transform: scale(1.1) rotate(-4deg);
+}
+.ag-step-card h3 {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 700;
+    color: #24150b;
+    margin: 0 0 8px;
+}
+.ag-step-card p {
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: #5e4b39;
+    margin: 0;
+}
+
+/* ================= HALAMAN KATALOG PRODUK ================= */
+.ag-kat-wrap {
+    padding-top: 22px;
+    padding-bottom: 44px;
+}
+
+/* ================= BANNER SLIDER VERTIKAL KATALOG ================= */
+.ag-kat-slider {
+    position: relative;
+    overflow: hidden;
+    border-radius: 20px;
+    padding: 26px 64px 28px 30px;
+    color: #fdfbf7;
+    margin-bottom: 20px;
+    min-height: 152px;
+    display: flex;
+    align-items: center;
+    box-shadow: 0 12px 28px rgba(43, 24, 12, 0.16);
+    transition: background 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 5 Gradasi Warna Tiap Slide */
+.ag-kat-slider[data-active-theme="kat-theme-1"] {
+    background: linear-gradient(125deg, #2b180c 0%, #5c3718 58%, #8a5624 100%);
+}
+.ag-kat-slider[data-active-theme="kat-theme-2"] {
+    background: linear-gradient(125deg, #112b1d 0%, #1e5636 58%, #2e7d4b 100%);
+}
+.ag-kat-slider[data-active-theme="kat-theme-3"] {
+    background: linear-gradient(125deg, #4a2a06 0%, #8f540c 58%, #c77d18 100%);
+}
+.ag-kat-slider[data-active-theme="kat-theme-4"] {
+    background: linear-gradient(125deg, #3d160c 0%, #7c2d17 58%, #b34424 100%);
+}
+.ag-kat-slider[data-active-theme="kat-theme-5"] {
+    background: linear-gradient(125deg, #0f242c 0%, #1b4959 58%, #286e85 100%);
+}
+
+.ag-kat-slides {
+    width: 100%;
+    position: relative;
+}
+.ag-kat-slide {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    width: 100%;
+    flex-wrap: wrap;
+}
+.ag-kat-slide.is-active {
+    display: flex;
+}
+
+.ag-kat-crumb {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    color: rgba(255, 255, 255, 0.72);
+    margin-bottom: 8px;
+}
+.ag-kat-crumb a {
+    color: #f7d586;
+    text-decoration: none;
+    font-weight: 500;
+}
+.ag-kat-crumb a:hover {
+    text-decoration: underline;
+}
+.ag-kat-pill-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: #f7d586;
+    background: rgba(247, 213, 134, 0.16);
+    border: 1px solid rgba(247, 213, 134, 0.32);
+    padding: 3px 11px;
+    border-radius: 99px;
+    margin-bottom: 8px;
+}
+
+.ag-kat-slider h1 {
+    font-family: 'Fraunces', serif;
+    font-size: 27px;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 0 0 6px;
+}
+.ag-kat-slider p {
+    font-size: 13.5px;
+    color: rgba(255, 255, 255, 0.88);
+    margin: 0;
+    max-width: 620px;
+}
+
+.ag-kat-count-box {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(247, 213, 134, 0.35);
+    backdrop-filter: blur(8px);
+    padding: 14px 22px;
+    border-radius: 16px;
+    text-align: center;
+    min-width: 135px;
+}
+.ag-kat-count-box strong {
+    display: block;
+    font-family: 'Fraunces', serif;
+    font-size: 28px;
+    line-height: 1.1;
+    color: #f7d586;
+}
+.ag-kat-count-box span {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.ag-kat-slide-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 20px;
+    border-radius: 12px;
+    background: #f7d586;
+    color: #231409;
+    font-size: 13.5px;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+    transition: transform 0.2s ease, background 0.2s ease;
+}
+.ag-kat-slide-btn:hover {
+    background: #ffffff;
+    transform: translateY(-2px);
+}
+
+/* Navigasi Vertikal di Sisi Kanan */
+.ag-kat-vnav {
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    z-index: 5;
+}
+.ag-kat-varrow {
+    width: 24px;
+    height: 24px;
+    border-radius: 99px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(0, 0, 0, 0.25);
+    color: #ffffff;
+    font-size: 10px;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+.ag-kat-varrow:hover {
+    background: rgba(247, 213, 134, 0.32);
+    transform: scale(1.1);
+}
+.ag-kat-vdots {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+}
+.ag-kat-vdot {
+    width: 7px;
+    height: 7px;
+    border-radius: 99px;
+    border: 0;
+    padding: 0;
+    background: rgba(255, 255, 255, 0.36);
+    cursor: pointer;
+    transition: height 0.3s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease;
+}
+.ag-kat-vdot.is-active {
+    height: 20px;
+    background: #f7d586;
+}
+
+@media (max-width: 720px) {
+    .ag-kat-slider {
+        padding: 22px 46px 26px 20px;
+    }
+    .ag-kat-vnav {
+        right: 10px;
+    }
+}
+
+/* Toolbar Filter Horizontal di Atas */
+.ag-filter-bar {
+    background: #ffffff;
+    border: 1.5px solid #e2d1b7;
+    border-top: 4px solid #d99b26;
+    border-radius: 18px;
+    padding: 18px 20px;
+    margin-bottom: 24px;
+    box-shadow: 0 8px 22px rgba(43, 24, 12, 0.06);
+}
+.ag-filter-top {
+    display: grid;
+    grid-template-columns: 1.4fr 1.2fr auto auto;
+    align-items: center;
+    gap: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid rgba(59, 36, 18, 0.08);
+}
+@media (max-width: 1024px) {
+    .ag-filter-top {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+@media (max-width: 640px) {
+    .ag-filter-top {
+        grid-template-columns: 1fr;
+    }
+}
+
+.ag-f-search {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    background: #faf5ec;
+    border: 1.5px solid #dfd0b8;
+    border-radius: 12px;
+    padding: 0 13px;
+    height: 42px;
+    color: #6b533b;
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+.ag-f-search:focus-within {
+    background: #ffffff;
+    border-color: #c98318;
+}
+.ag-f-search input {
+    border: 0;
+    background: transparent;
+    width: 100%;
+    font-size: 13.5px;
+    color: #24150b;
+    outline: none;
+}
+
+.ag-f-range {
+    background: #faf5ec;
+    border: 1px solid #e6d7c1;
+    border-radius: 12px;
+    padding: 7px 14px 9px;
+}
+.ag-f-range-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+    color: #6b533b;
+    margin-bottom: 4px;
+}
+.ag-f-range-head b {
+    color: #2b180c;
+    font-size: 12px;
+}
+
+.ag-f-sort {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.ag-f-sort label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #6b533b;
+}
+.ag-f-sort select {
+    height: 42px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1.5px solid #dfd0b8;
+    background: #faf5ec;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #2b180c;
+    cursor: pointer;
+    outline: none;
+}
+.ag-f-sort select:focus {
+    border-color: #c98318;
+    background: #ffffff;
+}
+
+.ag-f-btns {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.ag-f-apply {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 42px;
+    padding: 0 18px;
+    border-radius: 12px;
+    border: 0;
+    background: linear-gradient(135deg, #3b2412 0%, #633c1b 100%);
+    color: #f7d586;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(59, 36, 18, 0.2);
+    transition: transform 0.2s ease, background 0.2s ease;
+}
+.ag-f-apply:hover {
+    background: linear-gradient(135deg, #d99b26 0%, #b87e14 100%);
+    color: #231409;
+    transform: translateY(-1px);
+}
+.ag-f-reset {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 42px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1.5px solid #dfd0b8;
+    background: #ffffff;
+    color: #5e4b39;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+.ag-f-reset:hover {
+    border-color: #8c2d19;
+    color: #8c2d19;
+    background: #fdf4f2;
+}
+
+/* Baris Pilihan Kategori Kapsul */
+.ag-filter-cats {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 13px;
+    flex-wrap: wrap;
+}
+.ag-fc-label {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #7c6854;
+    margin-right: 4px;
+}
+.ag-fc-chip {
+    cursor: pointer;
+    margin: 0;
+}
+.ag-fc-chip input {
+    display: none;
+}
+.ag-fc-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 99px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #4a3523;
+    background: #faf5ec;
+    border: 1.5px solid #e2d1b7;
+    transition: all 0.2s ease;
+    user-select: none;
+}
+.ag-fc-chip:hover .ag-fc-pill {
+    border-color: #c98318;
+    background: #ffffff;
+}
+.ag-fc-chip input:checked + .ag-fc-pill {
+    background: linear-gradient(135deg, #164e2c 0%, #278048 100%);
+    color: #ffffff;
+    border-color: #164e2c;
+    font-weight: 600;
+    box-shadow: 0 4px 10px rgba(22, 78, 44, 0.22);
+}

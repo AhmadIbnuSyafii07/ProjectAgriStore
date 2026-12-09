@@ -244,12 +244,42 @@
     </section>
 
     {{-- ============ 3 LANGKAH ============ --}}
-    <section id="langkah" class="bz-sec">
-        <h2 class="bz-title"><span>Belanja dalam 3 Langkah</span></h2>
-        <div class="bz-steps">
-            <div class="bz-step"><i>1</i><span class="ic"><x-buyer.icon name="box" :size="28" /></span><b>Pilih produk</b><p>Cari pupuk atau peralatan, bandingkan harga dari beberapa toko.</p></div>
-            <div class="bz-step"><i>2</i><span class="ic"><x-buyer.icon name="cart" :size="28" /></span><b>Masukkan keranjang</b><p>Atur jumlah, lalu lanjut ke pembayaran kapan saja.</p></div>
-            <div class="bz-step"><i>3</i><span class="ic"><x-buyer.icon name="truck" :size="28" /></span><b>Bayar &amp; dikirim</b><p>Pilih metode bayar, lalu pantau status pesanan sampai tiba.</p></div>
+    <section id="langkah" class="bz-sec ag-steps-sec">
+        <div class="ag-steps-head">
+            <span class="ag-cat-kicker">Panduan Singkat</span>
+            <h2 class="bz-title"><span>Belanja dalam 3 Langkah</span></h2>
+        </div>
+
+        <div class="ag-steps-grid" id="ag-steps-grid">
+            <div class="ag-step-card step-1">
+                <span class="ag-step-watermark" aria-hidden="true">01</span>
+                <div class="ag-step-top">
+                    <span class="ag-step-num">Langkah 1</span>
+                    <span class="ag-step-icon"><x-buyer.icon name="box" :size="26" /></span>
+                </div>
+                <h3>Pilih produk</h3>
+                <p>Cari pupuk atau peralatan kebun, lalu bandingkan harga dan stok dari berbagai penjual terverifikasi.</p>
+            </div>
+
+            <div class="ag-step-card step-2">
+                <span class="ag-step-watermark" aria-hidden="true">02</span>
+                <div class="ag-step-top">
+                    <span class="ag-step-num">Langkah 2</span>
+                    <span class="ag-step-icon"><x-buyer.icon name="cart" :size="26" /></span>
+                </div>
+                <h3>Masukkan keranjang</h3>
+                <p>Tentukan jumlah pesanan sesuai kebutuhan lahan, lalu lanjutkan ke halaman pembayaran kapan saja.</p>
+            </div>
+
+            <div class="ag-step-card step-3">
+                <span class="ag-step-watermark" aria-hidden="true">03</span>
+                <div class="ag-step-top">
+                    <span class="ag-step-num">Langkah 3</span>
+                    <span class="ag-step-icon"><x-buyer.icon name="truck" :size="26" /></span>
+                </div>
+                <h3>Bayar &amp; dikirim</h3>
+                <p>Pilih metode pembayaran yang tersedia dan pantau status pengiriman pesanan hingga tiba di kebun Anda.</p>
+            </div>
         </div>
     </section>
 

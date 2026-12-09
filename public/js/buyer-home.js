@@ -232,4 +232,192 @@ document.addEventListener('DOMContentLoaded', function () {
             el.classList.remove('show');
         }, 2800);
     });
+
+    /* ================= 5. ANIMASI 3 LANGKAH BELANJA ================= */
+    (function initStepCards() {
+        var grid = document.getElementById('ag-steps-grid');
+        if (!grid) return;
+        var cards = [].slice.call(grid.querySelectorAll('.ag-step-card'));
+        var done = false;
+
+        function revealSteps() {
+            if (done) return;
+            done = true;
+            cards.forEach(function (card, i) {
+                if (card.animate) {
+                    card.animate([
+                        { opacity: 0, transform: 'translateY(24px) scale(0.96)' },
+                        { opacity: 1, transform: 'translateY(0) scale(1)' }
+                    ], {
+                        duration: 520,
+                        delay: i * 120,
+                        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                        fill: 'both'
+                    });
+                }
+            });
+        }
+
+        if ('IntersectionObserver' in window) {
+            var io = new IntersectionObserver(function (entries) {
+                if (entries[0].isIntersecting) {
+                    revealSteps();
+                    io.disconnect();
+                }
+            }, { threshold: 0.18 });
+            io.observe(grid);
+        } else {
+            revealSteps();
+        }
+    })();
+
+    /* ================= 6. SLIDER HARGA & ANIMASI KATALOG ================= */
+    (function initCatalogPage() {
+        // A. Sinkronisasi Dual Range Slider Harga
+        var mn = document.getElementById('rg-min');
+        var mx = document.getElementById('rg-max');
+        var lmn = document.getElementById('rg-min-l');
+        var lmx = document.getElementById('rg-max-l');
+        var fill = document.getElementById('rg-fill');
+
+        if (mn && mx && lmn && lmx && fill) {
+            var rp = function (v) { return 'Rp ' + Number(v).toLocaleString('id-ID'); };
+            var syncRange = function (src) {
+                var a = +mn.value, b = +mx.value;
+                if (a > b) {
+                    if (src === mn) { mn.value = b; a = b; }
+                    else { mx.value = a; b = a; }
+                }
+                var top = +mn.max || 1000000;
+                fill.style.left = (a / top * 100) + '%';
+                fill.style.width = ((b - a) / top * 100) + '%';
+                lmn.textContent = rp(a);
+                lmx.textContent = rp(b);
+            };
+            mn.addEventListener('input', function () { syncRange(mn); });
+            mx.addEventListener('input', function () { syncRange(mx); });
+            syncRange();
+        }
+
+        // B. Animasi Staggered Reveal Kartu Produk di Katalog
+        var katGrid = document.getElementById('ag-kat-grid');
+        if (katGrid) {
+            var items = [].slice.call(katGrid.querySelectorAll('.ag-prod-item'));
+            items.forEach(function (el, idx) {
+                if (el.animate) {
+                    el.animate([
+                        { opacity: 0, transform: 'translateY(18px) scale(0.98)' },
+                        { opacity: 1, transform: 'translateY(0) scale(1)' }
+                    ], {
+                        duration: 440,
+                        delay: Math.min(idx, 11) * 55,
+                        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                        fill: 'both'
+                    });
+                }
+            });
+        }
+    })();
+
+    /* ================= 7. SLIDER VERTIKAL NAIK KE ATAS (KATALOG) ================= */
+    (function initCatalogVerticalSlider() {
+        var slider = document.getElementById('kat-slider');
+        if (!slider) return;
+
+        var slides = [].slice.call(slider.querySelectorAll('.ag-kat-slide'));
+        var dotsWrap = document.getElementById('kat-dots');
+        var progressBar = document.getElementById('kat-progress');
+        if (slides.length <= 1) return;
+
+        var current = 0;
+        var duration = 4800;
+        var startTime = null;
+        var paused = false;
+
+        var dots = slides.map(function (_, i) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'ag-kat-vdot' + (i === 0 ? ' is-active' : '');
+            btn.setAttribute('aria-label', 'Banner ' + (i + 1));
+            btn.addEventListener('click', function () {
+                showVerticalSlide(i);
+            });
+            dotsWrap.appendChild(btn);
+            return btn;
+        });
+
+        function animateUp(slideEl) {
+            // Slide keseluruhan meluncur naik dari bawah ke posisi normal
+            if (slideEl.animate) {
+                slideEl.animate([
+                    { opacity: 0, transform: 'translateY(32px)' },
+                    { opacity: 1, transform: 'translateY(0)' }
+                ], {
+                    duration: 500,
+                    easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                    fill: 'both'
+                });
+            }
+
+            // Elemen di dalamnya naik berurutan (staggered upward)
+            var parts = slideEl.querySelectorAll('.ag-v-stagger');
+            parts.forEach(function (el, idx) {
+                if (el.animate) {
+                    el.animate([
+                        { opacity: 0, transform: 'translateY(22px)' },
+                        { opacity: 1, transform: 'translateY(0)' }
+                    ], {
+                        duration: 520,
+                        delay: idx * 80,
+                        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                        fill: 'both'
+                    });
+                }
+            });
+        }
+
+        function showVerticalSlide(index) {
+            current = (index + slides.length) % slides.length;
+            var activeSlide = slides[current];
+
+            slider.setAttribute('data-active-theme', activeSlide.dataset.theme);
+
+            slides.forEach(function (s, i) {
+                s.classList.toggle('is-active', i === current);
+            });
+            dots.forEach(function (d, i) {
+                d.classList.toggle('is-active', i === current);
+            });
+
+            animateUp(activeSlide);
+            startTime = performance.now();
+        }
+
+        function tick(now) {
+            if (!startTime) startTime = now;
+            if (!paused) {
+                var elapsed = now - startTime;
+                var pct = Math.min((elapsed / duration) * 100, 100);
+                if (progressBar) progressBar.style.width = pct + '%';
+
+                if (elapsed >= duration) {
+                    showVerticalSlide(current + 1);
+                }
+            } else if (progressBar) {
+                startTime = now - ((parseFloat(progressBar.style.width) || 0) / 100) * duration;
+            }
+            requestAnimationFrame(tick);
+        }
+
+        slider.addEventListener('mouseenter', function () { paused = true; });
+        slider.addEventListener('mouseleave', function () { paused = false; });
+
+        var prevBtn = document.getElementById('kat-prev');
+        var nextBtn = document.getElementById('kat-next');
+        if (prevBtn) prevBtn.addEventListener('click', function () { showVerticalSlide(current - 1); });
+        if (nextBtn) nextBtn.addEventListener('click', function () { showVerticalSlide(current + 1); });
+
+        animateUp(slides[0]);
+        requestAnimationFrame(tick);
+    })();
 });
