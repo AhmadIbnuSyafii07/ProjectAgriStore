@@ -19,6 +19,7 @@ class PembeliController extends Controller
         'Alat Panen'        => 'egrek',
         'Alat Semprot'      => 'sprayer',
         'Keselamatan Kerja' => 'helmet',
+        'Lainnya'           => 'box',
     ];
 
     public function beranda(Request $request)
@@ -87,8 +88,9 @@ class PembeliController extends Controller
             ->latest()
             ->get()
             ->map(function (Product $item) use ($namaTokoMap) {
-                $namaKategori = $item->category->category_name ?? 'Pupuk';
-                $ikon         = self::KATEGORI[$namaKategori] ?? 'sack';
+                $kategoriAsli = $item->category->category_name ?? 'Lainnya';
+                $namaKategori = array_key_exists($kategoriAsli, self::KATEGORI) ? $kategoriAsli : 'Lainnya';
+                $ikon         = self::KATEGORI[$namaKategori];
                 $namaToko     = $namaTokoMap[$item->vendor_id];
 
                 return [
